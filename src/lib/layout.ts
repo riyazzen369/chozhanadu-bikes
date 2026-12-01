@@ -1,13 +1,13 @@
-import { BRAND } from "../config";
+import { BRAND, telHref, fmtPhone } from "../config";
 import { esc } from "./format";
 import { localList } from "./wishlist";
 
 const NAV = [
   ["buy.html", "Buy a bike"],
   ["sell.html", "Sell your bike"],
-  ["service.html", "Service & RTO"],
+  ["service.html", "Service"],
   ["finance.html", "Finance"],
-  ["locations.html", "Showrooms"],
+  ["locations.html", "Visit us"],
 ];
 
 const icon = {
@@ -19,7 +19,7 @@ const icon = {
 export { icon };
 
 export function brandMark(): string {
-  if (BRAND.logo) return `<img src="${esc(BRAND.logo)}" alt="${esc(BRAND.name)}" height="28">`;
+  if (BRAND.logo) return `<img class="logo" src="${esc(BRAND.logo)}" alt="${esc(BRAND.logoAlt)}" width="44" height="44"><span class="wm"><b>${esc(BRAND.short)}</b> Bikes</span>`;
   const [a, ...rest] = BRAND.name.split(" ");
   return `<span class="mark" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M9 20.5 16 9l7 11.5" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="wm"><b>${esc(a)}</b>${rest.length ? " " + esc(rest.join(" ")) : ""}</span>`;
 }
@@ -37,6 +37,7 @@ export function mountLayout(opts: { overlay?: boolean; active?: string } = {}) {
     <a class="brand" href="./" aria-label="${esc(BRAND.name)} home">${brandMark()}</a>
     <nav class="nav-desk" aria-label="Main">${NAV.map(([h, t]) => `<a href="${h}"${path === h ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
     <div class="head-actions">
+      <a class="icon-btn call-btn" href="${telHref(BRAND.phones[0])}" aria-label="Call ${esc(BRAND.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" fill="currentColor"/></svg></a>
       <a class="icon-btn" href="wishlist.html" aria-label="Wishlist">${icon.heart}<span class="badge" data-wish-count hidden></span></a>
       <a class="icon-btn" href="login.html" aria-label="Account" data-account>${icon.user}</a>
       <button class="icon-btn menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">${icon.menu}</button>
@@ -51,6 +52,7 @@ export function mountLayout(opts: { overlay?: boolean; active?: string } = {}) {
       <button class="drawer-close" aria-label="Close menu">×</button>
       <nav>${NAV.map(([h, t]) => `<a href="${h}">${t}</a>`).join("")}
       <a href="wishlist.html">Wishlist</a><a href="about.html">About</a><a href="faq.html">FAQ</a><a href="login.html">Sign in</a></nav>
+      <div class="drawer-phones">${BRAND.phones.map((p) => `<a class="btn btn-ghost" href="${telHref(p)}">Call ${fmtPhone(p)}</a>`).join("")}</div>
       <a class="btn btn-wa" href="${waLink()}" target="_blank" rel="noopener">${icon.wa} Chat on WhatsApp</a>
     </div>`;
   document.body.append(drawer);
@@ -79,16 +81,17 @@ export function mountLayout(opts: { overlay?: boolean; active?: string } = {}) {
     <div class="wrap foot-grid">
       <div>
         <a class="brand" href="./">${brandMark()}</a>
-        <p class="muted">${esc(BRAND.tagline)} Inspected pre-owned motorcycles and scooters, with paperwork handled end to end.</p>
+        <p class="muted">${esc(BRAND.tagline)}. Pre-owned sport, naked and Royal Enfield bikes in Trichy. ${esc(BRAND.trustLine)}</p>
+        <p class="foot-phones">${BRAND.phones.map((p) => `<a href="${telHref(p)}">📞 ${fmtPhone(p)}</a>`).join("")}</p>
         <a class="btn btn-wa" href="${waLink()}" target="_blank" rel="noopener">${icon.wa} WhatsApp us</a>
       </div>
-      <div><h3>Buy</h3><a href="buy.html">All bikes</a><a href="buy.html?budget=0-80000">Under ₹80k</a><a href="buy.html?body=scooter">Scooters</a><a href="wishlist.html">Wishlist</a></div>
-      <div><h3>Sell & services</h3><a href="sell.html">Sell your bike</a><a href="service.html#service">Book a service</a><a href="service.html#rto">RTO transfer</a><a href="service.html#insurance">Insurance</a><a href="finance.html">Finance & EMI</a></div>
-      <div><h3>Company</h3><a href="about.html">About</a><a href="locations.html">Showrooms</a><a href="faq.html">FAQ</a><a href="credits.html">Photo credits</a><a href="admin.html">Staff login</a></div>
+      <div><h3>Buy</h3><a href="buy.html">All bikes</a><a href="buy.html?brand=KTM">KTM</a><a href="buy.html?brand=Royal%20Enfield">Royal Enfield</a><a href="buy.html?brand=Bajaj">Bajaj</a><a href="wishlist.html">Wishlist</a></div>
+      <div><h3>Sell & services</h3><a href="sell.html">Sell your bike</a><a href="service.html#service">Book a service</a><a href="finance.html">Finance & EMI</a><a href="service.html#exchange">Exchange</a></div>
+      <div><h3>Chozhanadu</h3><a href="about.html">About</a><a href="locations.html">Visit us</a><a href="faq.html">FAQ</a><a href="${esc(BRAND.instagram)}" target="_blank" rel="noopener">Instagram</a><a href="${esc(BRAND.youtube)}" target="_blank" rel="noopener">YouTube</a><a href="admin.html">Staff login</a></div>
     </div>
     <div class="wrap foot-base">
-      <p>© ${new Date().getFullYear()} ${esc(BRAND.name)}. ${BRAND.demo ? "Placeholder brand — listings, prices and addresses on this site are demo data, not real offers." : ""}</p>
-      <p><a href="tel:${esc(BRAND.phone.replace(/\s/g, ""))}">${esc(BRAND.phone)}</a> · <a href="mailto:${esc(BRAND.email)}">${esc(BRAND.email)}</a></p>
+      <p>© ${new Date().getFullYear()} ${esc(BRAND.name)}, ${esc(BRAND.city)}. ${BRAND.demo ? "Preview site — listings are sample data based on past posts; availability and details to be confirmed." : ""}</p>
+      <p>${BRAND.showrooms.map((s) => esc(s.address) + (s.addressConfirmed ? "" : " (address to be confirmed)")).join(" · ")}</p>
     </div>`;
   document.body.append(footer);
 
@@ -104,7 +107,7 @@ export function mountLayout(opts: { overlay?: boolean; active?: string } = {}) {
   if (BRAND.demo && !opts.overlay) {
     const rib = document.createElement("div");
     rib.className = "demo-ribbon";
-    rib.innerHTML = `Demo site · sample listings, not real offers`;
+    rib.innerHTML = `Preview · sample listings based on past posts — call to check availability`;
     header.after(rib);
   }
 
@@ -116,7 +119,7 @@ export function mountLayout(opts: { overlay?: boolean; active?: string } = {}) {
   };
   updateWish();
   document.addEventListener("wishlist:change", updateWish);
-  document.title = document.title.replace(/RideBack Motors/g, BRAND.name);
+  document.title = document.title.replace(/Chozhanadu Bikes/g, BRAND.name);
   document.querySelectorAll("[data-brand]").forEach((el) => (el.textContent = BRAND.name));
   document.querySelectorAll("[data-city]").forEach((el) => (el.textContent = BRAND.city));
 }

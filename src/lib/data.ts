@@ -27,4 +27,4 @@ export async function getBike(id: string): Promise<Bike | undefined> {
 }
 
 export const bikeTitle = (b: Bike) => `${b.year} ${b.brand} ${b.model}`;
-export const img = (base: string, w: 640 | 1200) => (/^https?:|\.(webp|jpe?g|png|avif)$/i.test(base) ? base : `${base}-${w}.webp`);
+export const img = (base: string, w: 600 | 1080) => (/^https?:|\.(webp|jpe?g|png|avif)$/i.test(base) ? base : `${base}-${w}.webp`);

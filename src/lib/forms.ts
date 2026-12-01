@@ -3,7 +3,7 @@ import { esc, qsa } from "./format";
 import { sb, currentUser } from "./sb";
 import { toast, waLink } from "./layout";
 
-export type Kind = "test_ride" | "reserve" | "sell_inspection" | "service" | "rto" | "insurance" | "finance" | "contact";
+export type Kind = "test_ride" | "reserve" | "sell_inspection" | "service" | "rto" | "insurance" | "finance" | "contact" | "exchange" | "enquiry";
 
 const TIMES = ["10:00 AM", "11:30 AM", "1:00 PM", "3:00 PM", "4:30 PM", "6:00 PM"];
 
@@ -24,7 +24,7 @@ export function contactFields(opts: { city?: boolean; email?: boolean } = {}): s
     <label class="field"><span>Full name</span><input name="name" autocomplete="name" required minlength="2" maxlength="80"></label>
     <label class="field"><span>Mobile number</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" required pattern="[0-9+ \\-]{10,16}" placeholder="98xxxxxxxx"></label>
     ${opts.email ? `<label class="field"><span>Email (optional)</span><input name="email" type="email" autocomplete="email" maxlength="120"></label>` : ""}
-    ${opts.city !== false ? `<label class="field"><span>City</span><select name="city">${BRAND.showrooms.map((s) => `<option${s.city === BRAND.city ? " selected" : ""}>${esc(s.city)}</option>`).join("")}</select></label>` : ""}
+    ${opts.city !== false ? `<label class="field"><span>Your area / town</span><input name="city" autocomplete="address-level2" maxlength="60" value="${esc(BRAND.city)}"></label>` : ""}
   </div>`;
 }
 
@@ -62,7 +62,7 @@ export function wireForm(form: HTMLFormElement, kind: Kind, extra: () => Record<
     };
     const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
     if (btn) { btn.disabled = true; btn.dataset.label = btn.textContent || ""; btn.textContent = "Sending…"; }
-    const ref = "RB-" + Date.now().toString(36).toUpperCase().slice(-6);
+    const ref = "CB-" + Date.now().toString(36).toUpperCase().slice(-6);
     let saved = false;
     try {
       const c = await sb();

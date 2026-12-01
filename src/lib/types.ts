@@ -13,7 +13,7 @@ export interface Bike {
   body: "motorcycle" | "scooter";
   year: number;
   km: number;
-  price: number;
+  price: number; // 0 = not disclosed
   fuel: string;
   cc: number;
   city: string;

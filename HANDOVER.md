@@ -1,0 +1,43 @@
+# Handover — Chozhanadu Bikes website
+
+- Live: https://riyazzen369.github.io/chozhanadu-bikes/
+- Repo: https://github.com/riyazzen369/chozhanadu-bikes (main = source, gh-pages = built site)
+- Supabase project: `yswtqtranjfpkpxmioyq` (ap-south-1, free tier). Dashboard name is still "rideback-motors" — rename it in Supabase → Project Settings → General (the API can't rename it).
+
+## What works
+| Area | Status |
+|---|---|
+| Home | Scroll-scrubbed film (75 frames, portrait + landscape) from the client's own photos; quick actions, latest bikes, brands, steps, visit panel, Instagram band |
+| Buy | Filters (brand, cc, year, km, type), sort, URL state, wishlist hearts |
+| Bike page | Swipe gallery + thumbs, specs, highlights, Call / WhatsApp, "Book a visit / test ride" (slot picker), "Ask price & down payment", inline enquiry, indicative EMI calculator, more bikes, sticky mobile CTA bar |
+| Sell | Bike details + showroom visit slot → booking (no online estimate: `sellEstimate: false`) |
+| Service | Service booking (slot); finance, exchange, RTO, insurance as call-back requests (last three marked "To be confirmed") |
+| Finance / Visit us / About / FAQ | Done, no invented promises |
+| Login / wishlist | Email + password or magic link (Supabase Auth); wishlist syncs to account |
+| Admin | `admin.html`: bookings inbox with status updates and type filter; bikes add / edit / delete / hide |
+| Data safety | RLS on all tables; public can only insert bookings (status 'new') and read non-hidden bikes |
+| Tests | Playwright 63/63 passing (Android 390x844 & 412x915 touch emulation, desktop 1440x900) |
+
+All bookings land in Supabase `bookings`. If the database can't be reached the request is kept on the visitor's phone and they're offered a pre-filled WhatsApp message.
+
+## Needs the client / owner
+1. **Address, opening hours, Google Maps pin** — currently "Pattabiraman Street, near Maruti Hospital, Trichy" from a 2023 listing, marked "to be confirmed".
+2. **WhatsApp number** — site uses 97918 67693 for WhatsApp (not confirmed). Phones shown: 97918 67693, 90038 68484 (Threads also lists 93614 94043 — which ones to show?).
+3. **Real stock** — the 7 bikes are samples from past posts. Add real ones in Admin (or send a list) and set `demo: false` in `src/config.ts`.
+4. **Prices** — show prices on the site? If yes set `showPrices: true` and fill `price` per bike.
+5. **Services** — confirm exchange, RTO transfer, insurance; any warranty / inspection / return promises they actually offer.
+6. **Logo** — a transparent PNG / vector version would look better on the dark header; and written OK to use their Instagram photos.
+7. **Admin account** — the owner signs up on `login.html`, then run in Supabase SQL editor:
+   `insert into public.admins (user_id) select id from auth.users where email = 'OWNER_EMAIL';`
+8. **Supabase Auth settings** (dashboard → Authentication → URL Configuration): set Site URL to the live URL and add it to Redirect URLs, otherwise confirmation / magic-link emails point at localhost. Default Supabase email sending is rate-limited (a few emails/hour) — add custom SMTP before real use.
+9. **Domain** — none set (no CNAME). If they get one, add it in repo Settings → Pages.
+10. Tagline / Tamil copy preference.
+
+## Editing
+- Business details: `src/config.ts`. Page copy: `src/pages/*.ts`. Then `npm run deploy`.
+- New photos: square crop, blur plates (`scripts/blur_plates.py`), save as `public/images/bikes/<id>-<n>-{600,1080}.webp`, or paste full image URLs in Admin.
+
+## Known limitations
+- Film's final RC 200 shot is a cut-out composite; a little of the original background shows behind the rear rack.
+- No image upload in Admin yet (paths / URLs only).
+- Bookings don't notify by SMS/email yet — check the Admin page (or add a Supabase webhook later).

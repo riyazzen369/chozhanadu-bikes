@@ -109,6 +109,7 @@ function draw(i: number) {
   const w = img.naturalWidth * s, h = img.naturalHeight * s;
   ctx.drawImage(img, (cw - w) / 2, (ch - h) / 2, w, h);
   drawn = frames[i] ? i : -1;
+  canvas.dataset.frame = String(i);
 }
 async function loadFrames() {
   const m: Manifest = await fetch("film/manifest.json").then((r) => r.json()).catch(() => ({ count: 75 }) as Manifest);

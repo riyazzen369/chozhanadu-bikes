@@ -6,7 +6,7 @@
     "gen": "node scripts/gen-pages.mjs",
     "dev": "vite",
     "build": "node scripts/gen-pages.mjs && tsc --noEmit && vite build",
-    "preview": "vite preview --port 4173",
+    "preview": "vite preview --port 4391",
     "test": "playwright test",
     "deploy": "bash scripts/deploy.sh"
   },

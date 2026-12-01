@@ -5,7 +5,7 @@ import json,math,os,sys,glob
 import numpy as np,cv2
 from concurrent.futures import ProcessPoolExecutor
 OUT=sys.argv[1] if len(sys.argv)>1 else 'film/out'
-SRC={k:(glob.glob(f'film/src/{k}.*')[0]) for k in ['s1','s2','s3','s4','s5']};SRC['s6']='film/src/s6_studio.png'
+SRC={k:(glob.glob(f'film/src/{k}.*')[0]) for k in ['s1','s2','s3','s4','s5']};SRC['s6']='film/src/s6_studio.png';SRC['s6l']='film/src/s6_studio_l.png'
 # shot: src, frames, zoom a->b (1 = fit height portrait), focus a->b, exposure ramp, sweep, smoke amount
 SHOTS=[
  dict(s='s1',n=18,z=(1.30,1.10),f=((0.50,0.70),(0.48,0.68)),ex=(0.12,1.0),sweep=(-0.3,0.9),smoke=1.0,ang=0.5),
@@ -18,7 +18,8 @@ SHOTS=[
 XF=4  # crossfade frames between shots
 def ease(t): return t*t*(3-2*t)
 _cache={}
-def load(k,ng=False):
+def load(k,ng=False,kind='p'):
+    if kind=='l' and k+'l' in SRC: k=k+'l'
     if k not in _cache:
         im=cv2.imread(SRC[k],cv2.IMREAD_COLOR)[:,:,::-1].astype(np.float32)/255.
         _cache[k]=im if ng else grade(im)
@@ -75,7 +76,7 @@ def vignette(W,H):
     yy,xx=np.mgrid[0:H,0:W].astype(np.float32);xx=(xx/W-0.5)*2;yy=(yy/H-0.5)*2
     return np.clip(1-0.42*(xx**2*0.8+yy**2)**1.1,0,1)[...,None]
 def shot_frame(sh,t,W,H,gt):
-    im=load(sh['s'],sh.get('nograde',False));te=ease(t)
+    im=load(sh['s'],sh.get('nograde',False),'l' if W>H else 'p');te=ease(t)
     z=sh['z'][0]+(sh['z'][1]-sh['z'][0])*te
     fx=sh['f'][0][0]+(sh['f'][1][0]-sh['f'][0][0])*te;fy=sh['f'][0][1]+(sh['f'][1][1]-sh['f'][0][1])*te
     v=view(im,z,fx,fy,W,H)

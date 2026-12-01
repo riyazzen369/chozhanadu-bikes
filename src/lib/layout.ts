@@ -1,0 +1,139 @@
+import { BRAND } from "../config";
+import { esc } from "./format";
+import { localList } from "./wishlist";
+
+const NAV = [
+  ["buy.html", "Buy a bike"],
+  ["sell.html", "Sell your bike"],
+  ["service.html", "Service & RTO"],
+  ["finance.html", "Finance"],
+  ["locations.html", "Showrooms"],
+];
+
+const icon = {
+  heart: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.5 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.5 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+  user: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 20.5c1.4-3.7 4.4-5.5 8-5.5s6.6 1.8 8 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+  menu: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  wa: `<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .9 2.9.9 3.9.8a3.4 3.4 0 0 0 2.2-1.6 2.8 2.8 0 0 0 .2-1.6c-.1-.1-.3-.2-.6-.4z"/></svg>`,
+};
+export { icon };
+
+export function brandMark(): string {
+  if (BRAND.logo) return `<img src="${esc(BRAND.logo)}" alt="${esc(BRAND.name)}" height="28">`;
+  const [a, ...rest] = BRAND.name.split(" ");
+  return `<span class="mark" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M9 20.5 16 9l7 11.5" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="wm"><b>${esc(a)}</b>${rest.length ? " " + esc(rest.join(" ")) : ""}</span>`;
+}
+
+export function waLink(text = `Hi ${BRAND.name}, I'd like to know more.`) {
+  return `https://wa.me/${BRAND.whatsapp}?text=${encodeURIComponent(text)}`;
+}
+
+/** Injects header, footer, WhatsApp button and demo ribbon. Call once per page. */
+export function mountLayout(opts: { overlay?: boolean; active?: string } = {}) {
+  const path = opts.active ?? location.pathname.split("/").pop() ?? "";
+  const header = document.createElement("header");
+  header.className = "site-header" + (opts.overlay ? " is-overlay" : "");
+  header.innerHTML = `
+    <a class="brand" href="./" aria-label="${esc(BRAND.name)} home">${brandMark()}</a>
+    <nav class="nav-desk" aria-label="Main">${NAV.map(([h, t]) => `<a href="${h}"${path === h ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
+    <div class="head-actions">
+      <a class="icon-btn" href="wishlist.html" aria-label="Wishlist">${icon.heart}<span class="badge" data-wish-count hidden></span></a>
+      <a class="icon-btn" href="login.html" aria-label="Account" data-account>${icon.user}</a>
+      <button class="icon-btn menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">${icon.menu}</button>
+    </div>`;
+  document.body.prepend(header);
+
+  const drawer = document.createElement("div");
+  drawer.id = "drawer";
+  drawer.className = "drawer";
+  drawer.hidden = true;
+  drawer.innerHTML = `<div class="drawer-panel" role="dialog" aria-modal="true" aria-label="Menu">
+      <button class="drawer-close" aria-label="Close menu">×</button>
+      <nav>${NAV.map(([h, t]) => `<a href="${h}">${t}</a>`).join("")}
+      <a href="wishlist.html">Wishlist</a><a href="about.html">About</a><a href="faq.html">FAQ</a><a href="login.html">Sign in</a></nav>
+      <a class="btn btn-wa" href="${waLink()}" target="_blank" rel="noopener">${icon.wa} Chat on WhatsApp</a>
+    </div>`;
+  document.body.append(drawer);
+  const btn = header.querySelector<HTMLButtonElement>(".menu-btn")!;
+  const open = (v: boolean) => {
+    drawer.hidden = !v;
+    btn.setAttribute("aria-expanded", String(v));
+    document.documentElement.classList.toggle("no-scroll", v);
+    if (v) drawer.querySelector<HTMLElement>("nav a")?.focus();
+  };
+  btn.addEventListener("click", () => open(true));
+  drawer.addEventListener("click", (e) => {
+    if (e.target === drawer || (e.target as HTMLElement).closest(".drawer-close")) open(false);
+  });
+  document.addEventListener("keydown", (e) => e.key === "Escape" && !drawer.hidden && open(false));
+
+  if (!opts.overlay) {
+    const onScroll = () => header.classList.toggle("is-scrolled", scrollY > 8);
+    addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  }
+
+  const footer = document.createElement("footer");
+  footer.className = "site-footer";
+  footer.innerHTML = `
+    <div class="wrap foot-grid">
+      <div>
+        <a class="brand" href="./">${brandMark()}</a>
+        <p class="muted">${esc(BRAND.tagline)} Inspected pre-owned motorcycles and scooters, with paperwork handled end to end.</p>
+        <a class="btn btn-wa" href="${waLink()}" target="_blank" rel="noopener">${icon.wa} WhatsApp us</a>
+      </div>
+      <div><h3>Buy</h3><a href="buy.html">All bikes</a><a href="buy.html?budget=0-80000">Under ₹80k</a><a href="buy.html?body=scooter">Scooters</a><a href="wishlist.html">Wishlist</a></div>
+      <div><h3>Sell & services</h3><a href="sell.html">Sell your bike</a><a href="service.html#service">Book a service</a><a href="service.html#rto">RTO transfer</a><a href="service.html#insurance">Insurance</a><a href="finance.html">Finance & EMI</a></div>
+      <div><h3>Company</h3><a href="about.html">About</a><a href="locations.html">Showrooms</a><a href="faq.html">FAQ</a><a href="credits.html">Photo credits</a><a href="admin.html">Staff login</a></div>
+    </div>
+    <div class="wrap foot-base">
+      <p>© ${new Date().getFullYear()} ${esc(BRAND.name)}. ${BRAND.demo ? "Placeholder brand — listings, prices and addresses on this site are demo data, not real offers." : ""}</p>
+      <p><a href="tel:${esc(BRAND.phone.replace(/\s/g, ""))}">${esc(BRAND.phone)}</a> · <a href="mailto:${esc(BRAND.email)}">${esc(BRAND.email)}</a></p>
+    </div>`;
+  document.body.append(footer);
+
+  const fab = document.createElement("a");
+  fab.className = "wa-fab";
+  fab.href = waLink();
+  fab.target = "_blank";
+  fab.rel = "noopener";
+  fab.setAttribute("aria-label", "Chat on WhatsApp");
+  fab.innerHTML = icon.wa;
+  document.body.append(fab);
+
+  if (BRAND.demo && !opts.overlay) {
+    const rib = document.createElement("div");
+    rib.className = "demo-ribbon";
+    rib.innerHTML = `Demo site · sample listings, not real offers`;
+    header.after(rib);
+  }
+
+  const updateWish = () => {
+    const n = localList().length;
+    const b = header.querySelector<HTMLElement>("[data-wish-count]")!;
+    b.hidden = n === 0;
+    b.textContent = String(n);
+  };
+  updateWish();
+  document.addEventListener("wishlist:change", updateWish);
+  document.title = document.title.replace(/RideBack Motors/g, BRAND.name);
+  document.querySelectorAll("[data-brand]").forEach((el) => (el.textContent = BRAND.name));
+  document.querySelectorAll("[data-city]").forEach((el) => (el.textContent = BRAND.city));
+}
+
+let toastT = 0;
+export function toast(msg: string, kind: "ok" | "err" = "ok") {
+  let t = document.querySelector<HTMLElement>(".toast");
+  if (!t) {
+    t = document.createElement("div");
+    t.className = "toast";
+    t.setAttribute("role", "status");
+    t.setAttribute("aria-live", "polite");
+    document.body.append(t);
+  }
+  t.textContent = msg;
+  t.dataset.kind = kind;
+  t.classList.add("show");
+  clearTimeout(toastT);
+  toastT = window.setTimeout(() => t!.classList.remove("show"), 3800);
+}

@@ -1,4 +1,4 @@
-import{C as e,S as t,f as n,i as r,m as i,n as a,x as o}from"./layout-Djedxk7x.js";import{r as s}from"./data-BvgXwNYE.js";import{i as c,t as l}from"./card-CBZZj8YE.js";var u=matchMedia(`(prefers-reduced-motion: reduce)`).matches,d=document.getElementById(`main`);d.innerHTML=`
+import{C as e,S as t,f as n,i as r,m as i,n as a,x as o}from"./layout-Iq0P4klq.js";import{r as s}from"./data-rbovWbGc.js";import{i as c,t as l}from"./card-C6WjE-0l.js";var u=matchMedia(`(prefers-reduced-motion: reduce)`).matches,d=document.getElementById(`main`);d.innerHTML=`
 <section class="film" aria-label="${i(o.name)} intro film">
   <div class="film-stage">
     <canvas class="film-canvas" aria-hidden="true"></canvas>

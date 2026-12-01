@@ -1,4 +1,4 @@
-import{m as e,n as t,v as n}from"./layout-Djedxk7x.js";/* empty css              */import{r}from"./data-BvgXwNYE.js";import{i,t as a}from"./card-CBZZj8YE.js";var o=document.getElementById(`main`);o.innerHTML=`<section class="wrap page-hero"><span class="eyebrow">Buy a bike</span><h1>Pre-owned bikes</h1><p>Sport, naked and Royal Enfield bikes in Trichy. Prices on request — call or enquire on any bike.</p></section>
+import{m as e,n as t,v as n}from"./layout-Iq0P4klq.js";/* empty css              */import{r}from"./data-rbovWbGc.js";import{i,t as a}from"./card-C6WjE-0l.js";var o=document.getElementById(`main`);o.innerHTML=`<section class="wrap page-hero"><span class="eyebrow">Buy a bike</span><h1>Pre-owned bikes</h1><p>Sport, naked and Royal Enfield bikes in Trichy. Prices on request — call or enquire on any bike.</p></section>
 <section class="wrap">
   <p class="note">Sample listings based on recent Instagram posts. Availability and details to be confirmed with the showroom.</p>
   <details class="filter-box" open><summary>Filters <span aria-hidden="true">▾</span></summary>

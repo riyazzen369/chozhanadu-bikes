@@ -1,4 +1,4 @@
-import{C as e,S as t,n,v as r,x as i}from"./layout-Djedxk7x.js";/* empty css              */import{n as a,t as o}from"./emi-B84AEtRF.js";import{i as s,t as c}from"./forms-GVp29isT.js";document.getElementById(`main`).innerHTML=`<section class="wrap page-hero"><span class="eyebrow">Finance</span><h1>Down payment & EMI</h1><p>Most of our bikes can be bought with a down payment. Use the calculator for a rough idea, then call us for the actual options on the bike you like.</p></section>
+import{C as e,S as t,n,v as r,x as i}from"./layout-Iq0P4klq.js";/* empty css              */import{n as a,t as o}from"./emi-By1ITDi9.js";import{i as s,t as c}from"./forms-LOzsLzG5.js";document.getElementById(`main`).innerHTML=`<section class="wrap page-hero"><span class="eyebrow">Finance</span><h1>Down payment & EMI</h1><p>Most of our bikes can be bought with a down payment. Use the calculator for a rough idea, then call us for the actual options on the bike you like.</p></section>
 <section class="wrap svc-grid">
   ${o(`emi`,12e4)}
   <div class="panel"><h2>Ask about finance</h2><form id="fin">

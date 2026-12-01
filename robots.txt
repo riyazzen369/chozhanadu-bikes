@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /chozhanadu-bikes/admin.html
+Disallow: /chozhanadu-bikes/login.html
+Sitemap: https://riyazzen369.github.io/chozhanadu-bikes/sitemap.xml

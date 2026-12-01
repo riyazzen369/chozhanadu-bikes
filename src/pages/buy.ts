@@ -20,7 +20,7 @@ main.innerHTML = `<section class="wrap page-hero"><span class="eyebrow">Buy a bi
     <label class="field"><span>Sort</span><select name="sort"><option value="new">Newest model year</option><option value="old">Oldest model year</option><option value="km">Lowest km</option><option value="cc">Engine size</option></select></label>
   </form></details>
   <div class="filters-bar"><p class="count" id="count" aria-live="polite"></p><button class="btn btn-ghost btn-sm" type="button" id="reset">Clear filters</button></div>
-  <div class="grid" id="list"></div>
+  <h2 class="sr-only">Bikes</h2><div class="grid" id="list"></div>
 </section>`;
 mountLayout({ active: "buy.html" });
 wireWish();

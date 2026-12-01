@@ -11,9 +11,9 @@ export const priceLabel = (b: Bike) => (BRAND.showPrices && b.price > 0 ? lakhs(
 export function card(b: Bike, eager = false): string {
   const base = b.images[0];
   return `<article class="card${b.status !== "available" ? " is-" + b.status : ""}">
-    <a class="card-link" href="bike.html?id=${encodeURIComponent(b.id)}" aria-label="${esc(bikeTitle(b))}">
+    <a class="card-link" href="bike.html?id=${encodeURIComponent(b.id)}">
       <div class="card-img">
-        ${base ? `<img src="${img(base, 600)}" srcset="${img(base, 600)} 600w, ${img(base, 1080)} 1080w" sizes="(min-width: 1100px) 340px, (min-width: 700px) 45vw, 92vw" width="600" height="600" alt="${esc(bikeTitle(b))}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">` : ""}
+        ${base ? `<img src="${img(base, 600)}" srcset="${img(base, 600)} 600w, ${img(base, 1080)} 1080w" sizes="(min-width: 1100px) 340px, (min-width: 700px) 45vw, 92vw" width="600" height="600" alt="" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">` : ""}
         ${b.status !== "available" ? `<span class="tag tag-status">${esc(b.status)}</span>` : ""}
         ${b.is_demo ? `<span class="tag tag-demo">Sample</span>` : ""}
       </div>

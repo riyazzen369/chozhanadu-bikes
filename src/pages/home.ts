@@ -77,7 +77,7 @@ getBikes().then(({ bikes }) => {
 /* ---------- cinematic film: one gesture plays it all the way through ---------- */
 type Safe = { x0: number; x1: number; y0: number; y1: number };
 type Dim = { w: number; h: number };
-type Manifest = { count: number; p: Dim; l: Dim; ph?: Dim; lh?: Dim; safe?: { p: Safe; l: Safe }; formats?: string[] };
+type Manifest = { count: number; p: Dim; l: Dim; ph?: Dim; lh?: Dim; safe?: { p: Safe; l: Safe }; formats?: string[]; finale?: { p: Dim; l: Dim } };
 /** Region of each frame (0..1) that always contains the whole bike; drawing never crops it. */
 let safe: { p: Safe; l: Safe } = { p: { x0: 0.15, x1: 0.85, y0: 0.46, y1: 0.88 }, l: { x0: 0.22, x1: 0.78, y0: 0.3, y1: 0.96 } };
 const canvas = document.querySelector<HTMLCanvasElement>(".film-canvas")!;
@@ -89,8 +89,11 @@ const fh = (f: Frame) => ("naturalHeight" in f ? f.naturalHeight : f.height);
 let kind: "p" | "l" = innerWidth / innerHeight < 1 ? "p" : "l";
 let count = 96;
 let current = 0;
-let drawn = -1;
+let curF = 0; // fractional film position last drawn (frames are blended for 60 fps motion)
+let drawnKey = "";
 let frameW = 720;
+let baseW = 720; // resolution the canvas is sized for: the film frames, or the crisper finale still when it is used
+let finale: Frame | null = null; // full-resolution still of the last frame, swapped in once the film lands
 
 // ---- device tier: hi-res frames only where memory, cores and screen make them worthwhile ----
 const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean; effectiveType?: string } };
@@ -99,6 +102,7 @@ const lowNet = !!nav.connection?.saveData || /(^|-)2g|3g/.test(nav.connection?.e
 const screenPx = () => Math.min(innerWidth, innerHeight) * (devicePixelRatio || 1);
 const wantHi = () => !lowNet && (mem === undefined || mem >= 6) && (navigator.hardwareConcurrency || 4) >= 6 && (kind === "p" ? screenPx() > 800 : innerWidth * (devicePixelRatio || 1) > 1500);
 const canBitmap = typeof createImageBitmap === "function" && (mem === undefined || mem >= 4);
+const wantFinaleHd = !lowNet && (mem === undefined || mem >= 3);
 
 // ---- frame store: compressed blobs for every frame, a sliding window of decoded bitmaps ----
 let blobs: (Blob | string | null)[] = [];
@@ -110,8 +114,8 @@ let gen = 0;
 let lastCss = "";
 function size() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
-  const frameH = kind === "p" ? frameW * (16 / 9) : frameW * (9 / 16);
-  const coverCss = Math.max(w / frameW, h / frameH);
+  const frameH = kind === "p" ? baseW * (16 / 9) : baseW * (9 / 16);
+  const coverCss = Math.max(w / baseW, h / frameH);
   const dpr = Math.max(1, Math.min(devicePixelRatio || 1, 3, 1 / coverCss));
   const key = `${w}x${h}@${dpr.toFixed(2)}`;
   if (key === lastCss) return; // mobile URL-bar show/hide: no realloc, no flicker
@@ -119,8 +123,8 @@ function size() {
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(h * dpr);
   ctx.imageSmoothingQuality = "high";
-  drawn = -1;
-  draw(current);
+  drawnKey = "";
+  draw(curF);
 }
 function nearest(i: number): [Frame, number] | null {
   for (let d = 0; d < count; d++) {
@@ -129,11 +133,22 @@ function nearest(i: number): [Frame, number] | null {
   }
   return null;
 }
-function draw(i: number) {
+/** The decoded frame closest to i; the last frame is the full-resolution finale still once that has loaded. */
+function pick(i: number): [Frame, number] | null {
   const hit = nearest(i);
-  if (!hit) return;
-  const [img, at] = hit;
-  if (drawn === at) return;
+  return hit && hit[1] === count - 1 && finale ? [finale, hit[1]] : hit;
+}
+/** Draw film position f (fractional): the two neighbouring frames are blended, so motion is smooth at 60 fps. */
+function draw(f: number) {
+  curF = f;
+  const a = Math.min(count - 1, Math.max(0, Math.floor(f))), m = f - a;
+  const ha = pick(a);
+  if (!ha) return;
+  const hb = m > 0.04 && a < count - 1 ? pick(a + 1) : null;
+  const blend = hb && hb[1] !== ha[1] ? m : 0;
+  const key = `${ha[1]}:${blend ? hb![1] : -1}:${Math.round(blend * 32)}:${ha[0] === finale ? 1 : 0}`;
+  if (key === drawnKey) return;
+  const img = ha[0];
   const cw = canvas.width, ch = canvas.height, iw = fw(img), ih = fh(img);
   const sf = safe[kind];
   // cover the screen, but shrink if that would crop the bike's safe box (very tall / very wide screens)
@@ -142,12 +157,15 @@ function draw(i: number) {
   const clampOff = (o: number, view: number, a: number, b: number) => { if (o + a < 0) o = -a; if (o + b > view) o = view - b; return o; };
   const ox = clampOff((cw - w) / 2, cw, sf.x0 * w, sf.x1 * w);
   const oy = clampOff((ch - h) / 2, ch, sf.y0 * h, sf.y1 * h);
+  ctx.globalAlpha = 1;
   if (w < cw || h < ch) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, ch); }
   ctx.drawImage(img, ox, oy, w, h);
+  if (blend && hb) { ctx.globalAlpha = blend; ctx.drawImage(hb[0], ox, oy, w, h); ctx.globalAlpha = 1; }
   const k = cw / (canvas.clientWidth || cw);
   canvas.dataset.safe = [ox + sf.x0 * w, oy + sf.y0 * h, ox + sf.x1 * w, oy + sf.y1 * h].map((v) => Math.round(v / k)).join(",");
-  drawn = at;
-  canvas.dataset.frame = String(at);
+  drawnKey = key;
+  canvas.dataset.frame = String(blend > 0.5 && hb ? hb[1] : ha[1]);
+  canvas.dataset.hd = ha[0] === finale ? "1" : "0";
 }
 const avifOk: Promise<boolean> = new Promise((res) => {
   const im = new Image();
@@ -164,7 +182,8 @@ async function decode(i: number, my: number) {
     else { const im = new Image(); im.decoding = "async"; im.src = typeof b === "string" ? b : URL.createObjectURL(b); await im.decode(); f = im; }
     if (my !== gen) { if ("close" in f) f.close(); return; }
     decoded.set(i, f);
-    if (Math.abs(i - current) < 3 || drawn === -1) draw(current);
+    canvas.dataset.decoded = String(decoded.size);
+    if (Math.abs(i - current) < 3 || drawnKey === "") draw(curF);
   } catch { /* keep the nearest decoded frame */ } finally { pending.delete(i); }
 }
 /** Keep [cur-2, cur+window) decoded, drop the rest (hi tier); decode the nearest missing first. */
@@ -185,17 +204,34 @@ async function pump() {
     }
   } finally { pumping = false; }
 }
+/** Full-resolution still of the last frame (same composition), shown once the film lands: crisp on every phone. */
+async function loadFinale(my: number, url: string) {
+  try {
+    const blob = await fetch(url).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); });
+    let f: Frame;
+    if (canBitmap) f = await createImageBitmap(blob);
+    else { const im = new Image(); im.decoding = "async"; im.src = URL.createObjectURL(blob); await im.decode(); f = im; }
+    if (my !== gen) { if ("close" in f) f.close(); return; }
+    finale = f; drawnKey = "";
+    if (Math.floor(curF) >= count - 1) draw(curF);
+  } catch { /* the film's own last frame stays */ }
+}
 async function loadFrames() {
   const my = ++gen;
   decoded.forEach((f) => "close" in f && f.close());
-  decoded.clear(); pending.clear(); drawn = -1;
+  decoded.clear(); pending.clear(); drawnKey = "";
+  if (finale && "close" in finale) finale.close();
+  finale = null;
   const m: Manifest = await fetch("film/manifest.json").then((r) => r.json()).catch(() => ({ count: 75, p: { w: 720, h: 1280 }, l: { w: 1440, h: 810 } }) as Manifest);
   if (my !== gen) return;
   count = m.count;
   if (m.safe) safe = m.safe;
   const hiKey = (kind === "p" ? "ph" : "lh") as "ph" | "lh";
   const dir = m[hiKey] && wantHi() ? hiKey : kind;
-  frameW = (m[dir] ?? m[kind]).w; lastCss = ""; size();
+  frameW = (m[dir] ?? m[kind]).w;
+  const fin = wantFinaleHd ? m.finale?.[kind] : undefined;
+  baseW = Math.max(frameW, fin?.w ?? 0); // size the canvas for the crisp finale still so it is not upscaled by the browser
+  lastCss = ""; size();
   windowSize = dir === hiKey ? 30 : count; // hi: ~30 × 8 MB decoded max; std: all frames (≈3.7 MB each)
   const ext = (m.formats ?? ["webp"]).includes("avif") && (await avifOk) ? "avif" : "webp";
   canvas.dataset.fmt = ext;
@@ -212,6 +248,7 @@ async function loadFrames() {
   };
   await get(0);
   draw(0);
+  if (fin) loadFinale(my, `film/finale-${kind}.${ext}`);
   const order = [...Array(count).keys()].slice(1);
   let next = 0;
   const workers = lowNet ? 2 : 5;
@@ -256,7 +293,7 @@ function capAt(p: number) {
 type State = "idle" | "playing" | "done";
 let state: State = "idle";
 const DUR = matchMedia("(pointer: coarse)").matches ? 5200 : 5600;
-const HOLD = 900; // linger on the RC 200 finale before moving on
+const HOLD = 1400; // linger on the RC 200 finale before moving on
 const next = () => document.getElementById("after-film")!;
 const easeIO = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2) * 0.82 + t * 0.18; // never stalls
 let lenis: { stop(): void; start(): void; scrollTo(t: number | HTMLElement, o?: Record<string, unknown>): void; raf(t: number): void } | null = null;
@@ -266,8 +303,10 @@ function lock(v: boolean) {
   if (v) lenis?.stop(); else lenis?.start();
 }
 function setFrame(p: number) {
-  const i = Math.min(count - 1, Math.max(0, Math.round(p * (count - 1))));
-  if (i !== current) { current = i; pump(); draw(i); }
+  const f = Math.min(count - 1, Math.max(0, p * (count - 1)));
+  const i = Math.round(f);
+  if (i !== current) { current = i; pump(); }
+  draw(f);
   capAt(p);
 }
 function play() {
@@ -276,12 +315,18 @@ function play() {
   film.dataset.state = state;
   lock(true);
   pump();
+  // wall-clock timing; if a frame is not decoded yet the film waits (never skips), at most 2.5 s in total
   const t0 = performance.now();
+  let stalled = 0, last = t0, budget = 2500;
   const step = (now: number) => {
-    const t = Math.min(1, (now - t0) / DUR);
+    const dt = now - last; last = now;
+    const f = easeIO(Math.min(1, (now - t0 - stalled) / DUR)) * (count - 1);
+    const need = Math.min(count - 1, Math.ceil(f) + 1);
+    if (!decoded.has(need) && budget > 0) { budget -= dt; stalled += dt; pump(); }
+    const t = Math.min(1, (now - t0 - stalled) / DUR);
     setFrame(easeIO(t));
     if (t < 1) requestAnimationFrame(step);
-    else { current = count - 1; draw(current); setTimeout(finish, HOLD); }
+    else { current = count - 1; setFrame(1); setTimeout(finish, HOLD); }
   };
   requestAnimationFrame(step);
 }
@@ -331,7 +376,7 @@ addEventListener("scroll", () => {
   raf = requestAnimationFrame(() => {
     raf = 0;
     const header = document.querySelector<HTMLElement>(".site-header");
-    header?.classList.toggle("is-solid", scrollY > film.offsetHeight - 80);
+    header?.classList.toggle("is-solid", scrollY > film.offsetHeight - 80 || (state === "done" && scrollY > 6));
     if (state === "done" && scrollY <= 2 && !html.classList.contains("film-lock")) reset();
     else if (state === "idle" && scrollY > film.offsetHeight * 0.5) { state = "done"; film.dataset.state = state; current = count - 1; pump(); draw(current); capAt(1); document.body.classList.add("film-done"); }
     if (state === "done") document.body.classList.toggle("film-done", scrollY > film.offsetHeight * 0.4);

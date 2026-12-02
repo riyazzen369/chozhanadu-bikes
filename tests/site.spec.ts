@@ -64,8 +64,12 @@ test("one swipe plays the whole film, then lands on 'What do you need?'", async 
   await page.goto("index.html");
   const canvas = page.locator(".film-canvas");
   await expect(canvas).toHaveAttribute("data-frame", "0");
-  await page.waitForTimeout(800);
   const m = await page.evaluate(() => fetch("film/manifest.json").then((r) => r.json()));
+  // like a real visitor, swipe once the film is ready (std tier keeps every frame decoded, hi tier a 30-frame window)
+  await expect.poll(async () => {
+    const need = (await canvas.getAttribute("data-tier")) === "hi" ? 30 : m.count;
+    return Number(await canvas.getAttribute("data-decoded")) >= need;
+  }, { timeout: 30000 }).toBe(true);
   const vp = page.viewportSize()!;
   await gesture(page, isMobile);
   await expect(page.locator(".film")).toHaveAttribute("data-state", "playing");
@@ -82,6 +86,8 @@ test("one swipe plays the whole film, then lands on 'What do you need?'", async 
   }, m.count - 1, { timeout: 9000, polling: "raf" }).then((h) => h.jsonValue());
   expect(fin.sy).toBeLessThan(4); // finale shown in place, before moving on
   expect(fin.fmt).toBe("avif");
+  // the full-resolution finale still replaces the last film frame (crisp on every screen)
+  await expect.poll(() => canvas.getAttribute("data-hd"), { timeout: 3000 }).toBe("1");
   const [x0, y0, x1, y1] = fin.safe.split(",").map(Number);
   expect(x0).toBeGreaterThanOrEqual(0);
   expect(x1).toBeLessThanOrEqual(vp.width);

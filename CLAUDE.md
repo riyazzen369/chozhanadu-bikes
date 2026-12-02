@@ -20,8 +20,8 @@ Vite multi-page app + TypeScript, no framework. `base: "./"` so it works under `
 
 ## Film
 `public/film/{p,l}/000-074.webp` (portrait 720x1280 / landscape 1440x810) + `manifest.json` (frame count, shot list and a per-orientation **safe box**).
-Seven of the client's own bikes in sequence: Himalayan 411 → MT-15 → Interceptor 650 → R15 V3 → NS200 → Duke 250 → RC 200 (studio finale with floor shadow + reflection).
-Built by `scripts/build_film2.py` (numpy/opencv): each bike is cut out with rembg **BiRefNet** (`scripts/masks.py birefnet-general-lite`), edge-refined (haze removal, 1px choke, feather, colour decontamination), plates pixelated+blurred from listed boxes, placed centred inside the safe box, over a blurred/darkened copy of its own photo (Instagram text band removed first). Sources live in `/workspace/chozhanadu-work/v2/src` on the build box (not in repo).
+Original flow (client-approved): Himalayan dark-showroom ignition reveal → headlight → Interceptor engine → tank badge → wheel → RC 200 studio finale.
+Built by `scripts/build_film_v3.py` (low-key grade, light sweep, smoke, crossfade dips). The finale still comes from `scripts/studio_v3.py`, which renders the RC 200 from a clean rembg **BiRefNet** cut-out (`scripts/masks.py`, edge refine + plate blur in `scripts/build_film2.py`) on a studio floor with contact shadow + reflection, at exact frame aspect and centred in the safe box. Sources live in `/workspace/chozhanadu-work/film/src` and `/workspace/chozhanadu-work/v2/src` on the build box (not in repo). (`build_film2.py` can also render a seven-bike version; not used.)
 `src/pages/home.ts` draws "cover" but shrinks/offsets so the manifest safe box is always fully on screen (360px phones to wide desktops) and exposes it as `canvas.dataset.safe` for tests. Keyframes preload first; reduced-motion users get the final frame. The overlay header turns solid (`.is-solid`) once the film scrolls away.
 
 ## Tests

@@ -7,7 +7,7 @@
 ## What works
 | Area | Status |
 |---|---|
-| Home | Scroll-scrubbed film (75 frames, portrait + landscape): 7 of the client's bikes (Himalayan, MT-15, Interceptor, R15, NS200, Duke 250, RC 200 finale), clean cut-outs, centred and fully visible on 360px phones to desktop; quick actions, latest bikes, brands, steps, visit panel, Instagram band |
+| Home | Scroll-scrubbed film (75 frames, portrait + landscape): from the client's own photos: Himalayan showroom reveal, Interceptor close-ups, clean RC 200 studio finale (shadow + reflection), finale centred and fully visible on 360px phones to desktop; quick actions, latest bikes, brands, steps, visit panel, Instagram band |
 | Buy | Filters (brand, cc, year, km, type), sort, URL state, wishlist hearts |
 | Bike page | Swipe gallery + thumbs, specs, highlights, Call / WhatsApp, "Book a visit / test ride" (slot picker), "Ask price & down payment", inline enquiry, indicative EMI calculator, more bikes, sticky mobile CTA bar |
 | Sell | Bike details + showroom visit slot → booking (no online estimate: `sellEstimate: false`) |

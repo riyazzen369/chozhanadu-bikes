@@ -7,7 +7,7 @@
 ## What works
 | Area | Status |
 |---|---|
-| Home | Scroll-scrubbed film (75 frames, portrait + landscape) from the client's own photos; quick actions, latest bikes, brands, steps, visit panel, Instagram band |
+| Home | Scroll-scrubbed film (75 frames, portrait + landscape): 7 of the client's bikes (Himalayan, MT-15, Interceptor, R15, NS200, Duke 250, RC 200 finale), clean cut-outs, centred and fully visible on 360px phones to desktop; quick actions, latest bikes, brands, steps, visit panel, Instagram band |
 | Buy | Filters (brand, cc, year, km, type), sort, URL state, wishlist hearts |
 | Bike page | Swipe gallery + thumbs, specs, highlights, Call / WhatsApp, "Book a visit / test ride" (slot picker), "Ask price & down payment", inline enquiry, indicative EMI calculator, more bikes, sticky mobile CTA bar |
 | Sell | Bike details + showroom visit slot → booking (no online estimate: `sellEstimate: false`) |
@@ -16,7 +16,7 @@
 | Login / wishlist | Email + password or magic link (Supabase Auth); wishlist syncs to account |
 | Admin | `admin.html`: bookings inbox with status updates and type filter; bikes add / edit / delete / hide |
 | Data safety | RLS on all tables; public can only insert bookings (status 'new') and read non-hidden bikes |
-| Tests | Playwright 63/63 passing (Android 390x844 & 412x915 touch emulation, desktop 1440x900) |
+| Tests | Playwright 88/88 passing (Android 360x800, 390x844 & 412x915 touch emulation, desktop 1440x900) |
 
 All bookings land in Supabase `bookings`. If the database can't be reached the request is kept on the visitor's phone and they're offered a pre-filled WhatsApp message.
 
@@ -38,6 +38,5 @@ All bookings land in Supabase `bookings`. If the database can't be reached the r
 - New photos: square crop, blur plates (`scripts/blur_plates.py`), save as `public/images/bikes/<id>-<n>-{600,1080}.webp`, or paste full image URLs in Admin.
 
 ## Known limitations
-- Film's final RC 200 shot is a cut-out composite; a little of the original background shows behind the rear rack.
 - No image upload in Admin yet (paths / URLs only).
 - Bookings don't notify by SMS/email yet — check the Admin page (or add a Supabase webhook later).

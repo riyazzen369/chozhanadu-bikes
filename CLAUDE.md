@@ -19,9 +19,10 @@ Vite multi-page app + TypeScript, no framework. `base: "./"` so it works under `
 - Deploy = `npm run deploy` → gh-pages branch with `.nojekyll`, **no CNAME**.
 
 ## Film
-`public/film/{p,l}/000-074.webp` (portrait 720x1280 / landscape 1440x810) + `manifest.json`.
-Rebuilt with `scripts/build_film.py` (numpy/opencv; sources not in repo — in `/workspace/chozhanadu-work/film/src` on the build box) and `scripts/studio_composite.py` for the final RC 200 studio shot.
-`src/pages/home.ts` preloads keyframes first and draws the nearest loaded frame; reduced-motion users get the final frame.
+`public/film/{p,l}/000-074.webp` (portrait 720x1280 / landscape 1440x810) + `manifest.json` (frame count, shot list and a per-orientation **safe box**).
+Seven of the client's own bikes in sequence: Himalayan 411 → MT-15 → Interceptor 650 → R15 V3 → NS200 → Duke 250 → RC 200 (studio finale with floor shadow + reflection).
+Built by `scripts/build_film2.py` (numpy/opencv): each bike is cut out with rembg **BiRefNet** (`scripts/masks.py birefnet-general-lite`), edge-refined (haze removal, 1px choke, feather, colour decontamination), plates pixelated+blurred from listed boxes, placed centred inside the safe box, over a blurred/darkened copy of its own photo (Instagram text band removed first). Sources live in `/workspace/chozhanadu-work/v2/src` on the build box (not in repo).
+`src/pages/home.ts` draws "cover" but shrinks/offsets so the manifest safe box is always fully on screen (360px phones to wide desktops) and exposes it as `canvas.dataset.safe` for tests. Keyframes preload first; reduced-motion users get the final frame. The overlay header turns solid (`.is-solid`) once the film scrolls away.
 
 ## Tests
 `npm test` — `tests/site.spec.ts`. Booking inserts are mocked (`page.route`) so tests never write to the real DB. Preview server runs on port 4391.

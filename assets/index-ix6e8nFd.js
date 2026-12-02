@@ -1,0 +1,60 @@
+import{C as e,S as t,f as n,i as r,m as i,n as a,x as o}from"./layout-DLruUGa9.js";import{r as s}from"./data-EdDgwPJC.js";import{i as c,t as l}from"./card-MiAvlc4s.js";var u=matchMedia(`(prefers-reduced-motion: reduce)`).matches,d=document.getElementById(`main`);d.innerHTML=`
+<section class="film" aria-label="${i(o.name)} intro film">
+  <div class="film-stage">
+    <canvas class="film-canvas" aria-hidden="true"></canvas>
+    <div class="film-grain" aria-hidden="true"></div>
+    <div class="film-cap cap-intro" data-cap="intro">
+      <img src="${o.logoLarge}" alt="${i(o.logoAlt)}" width="170" height="170" fetchpriority="high">
+      <h1>${i(o.name)}</h1>
+      <p>${i(o.tagline)}</p>
+    </div>
+    <div class="film-cap cap-mid" data-cap="a"><h2>Bikes at an <span class="accent">affordable</span> price.</h2><p>Excellent condition, every time.</p></div>
+    <div class="film-cap cap-mid" data-cap="b"><h2>Especially for <span class="accent">elite</span> bikes.</h2><p>KTM · Yamaha · Royal Enfield · Bajaj</p></div>
+    <div class="film-cap cap-mid" data-cap="c"><h2>${i(o.heroLine)}</h2><p>${i(o.trustLine)}</p></div>
+    <div class="film-cap cap-end" data-cap="end">
+      <h2>Find your next ride.</h2>
+      <div class="cap-ctas">
+        <a class="btn btn-primary" href="buy.html">Buy</a>
+        <a class="btn btn-chrome" href="sell.html">Sell</a>
+        <a class="btn btn-ghost" href="service.html">Service</a>
+      </div>
+      <div class="cap-call">${o.phones.map(n=>`<a href="${e(n)}">📞 ${t(n)}</a>`).join(``)}</div>
+    </div>
+    <button class="scroll-hint" type="button" aria-label="Play the intro film"><span>Swipe up</span><i></i></button>
+    <div class="film-progress" aria-hidden="true"></div>
+  </div>
+</section>
+<section class="section after-film" id="after-film" tabindex="-1"><div class="wrap">
+  <span class="eyebrow">What do you need?</span>
+  <div class="quick">
+    <a href="buy.html"><span class="ico">🏍️</span><b>Buy a bike</b><span>Browse our pre-owned stock</span></a>
+    <a href="sell.html"><span class="ico">🔁</span><b>Sell your bike</b><span>Tell us about it, we'll call back</span></a>
+    <a href="service.html"><span class="ico">🛠️</span><b>Service</b><span>Book a service slot</span></a>
+    <a href="finance.html"><span class="ico">₹</span><b>Finance</b><span>Ask about down payment & EMI</span></a>
+  </div>
+</div></section>
+<section class="section" style="padding-top:0"><div class="wrap">
+  <div class="section-head"><div><span class="eyebrow">In the showroom</span><h2>Latest bikes</h2></div><a class="btn btn-ghost" href="buy.html">See all bikes</a></div>
+  <p class="note">Sample listings based on bikes we've posted recently. Call to check what's available today.</p>
+  <div class="grid" id="featured" style="margin-top:16px"></div>
+</div></section>
+<section class="section" style="padding-top:0"><div class="wrap">
+  <span class="eyebrow">Brands we deal in</span>
+  <div class="brands">${[`KTM`,`Yamaha`,`Royal Enfield`,`Bajaj`,`Kawasaki`].map(e=>`<a href="buy.html?brand=${encodeURIComponent(e)}">${e}</a>`).join(``)}</div>
+</div></section>
+<section class="section" style="padding-top:0"><div class="wrap">
+  <span class="eyebrow">How it works</span><h2>Simple, in person</h2>
+  <ol class="steps">
+    <li><h3>Pick a bike</h3><p class="muted">Browse here or on our Instagram, then call or WhatsApp us.</p></li>
+    <li><h3>See it, ride it</h3><p class="muted">Book a time to visit the showroom and check the bike yourself.</p></li>
+    <li><h3>Ride home</h3><p class="muted">Ask us about down payment and paperwork options.</p></li>
+  </ol>
+</div></section>
+<section class="section" style="padding-top:0"><div class="wrap visit">
+  <div class="panel">
+    <span class="eyebrow">Visit us</span><h2>${i(o.showrooms[0].name)}</h2>
+    <p class="muted">${i(o.showrooms[0].address)}${o.showrooms[0].addressConfirmed?``:` <small>(to be confirmed)</small>`}</p>
+    <div class="phones">${o.phones.map(n=>`<a class="btn btn-primary btn-sm" href="${e(n)}">Call ${t(n)}</a>`).join(``)}<a class="btn btn-wa btn-sm" href="${r()}" target="_blank" rel="noopener">WhatsApp</a></div>
+  </div>
+  <div class="ig-band"><div><span class="eyebrow">33K+ riders follow us</span><h3 style="font-size:1.5rem;margin:0">New bikes drop on Instagram first</h3></div><a class="btn btn-chrome" href="${o.instagram}" target="_blank" rel="noopener">@chozhanadu_bikes_trichy</a></div>
+</div></section>`,a({overlay:!0,active:``}),c(),s().then(({bikes:e})=>{document.getElementById(`featured`).innerHTML=e.slice(0,6).map((e,t)=>l(e,t<1)).join(``)});var f={p:{x0:.15,x1:.85,y0:.46,y1:.88},l:{x0:.22,x1:.78,y0:.3,y1:.96}},p=document.querySelector(`.film-canvas`),m=p.getContext(`2d`,{alpha:!1}),h=document.querySelector(`.film`),ee=e=>`naturalWidth`in e?e.naturalWidth:e.width,g=e=>`naturalHeight`in e?e.naturalHeight:e.height,_=innerWidth/innerHeight<1?`p`:`l`,v=96,y=0,b=-1,x=720,S=navigator,C=S.deviceMemory,w=!!S.connection?.saveData||/(^|-)2g|3g/.test(S.connection?.effectiveType??``),T=()=>Math.min(innerWidth,innerHeight)*(devicePixelRatio||1),te=()=>!w&&(C===void 0||C>=6)&&(navigator.hardwareConcurrency||4)>=6&&(_===`p`?T()>800:innerWidth*(devicePixelRatio||1)>1500),E=typeof createImageBitmap==`function`&&(C===void 0||C>=4),D=[],O=new Map,k=new Set,A=96,j=0,M=``;function N(){let e=p.clientWidth,t=p.clientHeight,n=_===`p`?16/9*x:9/16*x,r=Math.max(e/x,t/n),i=Math.max(1,Math.min(devicePixelRatio||1,3,1/r)),a=`${e}x${t}@${i.toFixed(2)}`;a!==M&&(M=a,p.width=Math.round(e*i),p.height=Math.round(t*i),m.imageSmoothingQuality=`high`,b=-1,P(y))}function ne(e){for(let t=0;t<v;t++){let n=O.get(e-t);if(n)return[n,e-t];let r=O.get(e+t);if(r)return[r,e+t]}return null}function P(e){let t=ne(e);if(!t)return;let[n,r]=t;if(b===r)return;let i=p.width,a=p.height,o=ee(n),s=g(n),c=f[_],l=Math.min(Math.max(i/o,a/s),i/((c.x1-c.x0)*o),a/((c.y1-c.y0)*s)),u=o*l,d=s*l,h=(e,t,n,r)=>(e+n<0&&(e=-n),e+r>t&&(e=t-r),e),v=h((i-u)/2,i,c.x0*u,c.x1*u),y=h((a-d)/2,a,c.y0*d,c.y1*d);(u<i||d<a)&&(m.fillStyle=`#000`,m.fillRect(0,0,i,a)),m.drawImage(n,v,y,u,d);let x=i/(p.clientWidth||i);p.dataset.safe=[v+c.x0*u,y+c.y0*d,v+c.x1*u,y+c.y1*d].map(e=>Math.round(e/x)).join(`,`),b=r,p.dataset.frame=String(r)}var re=new Promise(e=>{let t=new Image;t.onload=()=>e(t.width>0),t.onerror=()=>e(!1),t.src=`data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADybWV0YQAAAAAAAAAoaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAGxpYmF2aWYAAAAADnBpdG0AAAAAAAEAAAAeaWxvYwAAAABEAAABAAEAAAABAAABGgAAAB0AAAAoaWluZgAAAAAAAQAAABppbmZlAgAAAAABAABhdjAxQ29sb3IAAAAAamlwcnAAAABLaXBjbwAAABRpc3BlAAAAAAAAAAIAAAACAAAAEHBpeGkAAAAAAwgICAAAAAxhdjFDgQ0MAAAAABNjb2xybmNseAACAAIAAYAAAAAXaXBtYQAAAAAAAAABAAEEAQKDBAAAACVtZGF0EgAKCBgANogQEAwgMg8f8D///8WfhwB8+ErK42A=`});async function F(e,t){let n=D[e];if(!(!n||O.has(e)||k.has(e))){k.add(e);try{let r;if(typeof n!=`string`&&E)r=await createImageBitmap(n);else{let e=new Image;e.decoding=`async`,e.src=typeof n==`string`?n:URL.createObjectURL(n),await e.decode(),r=e}if(t!==j){`close`in r&&r.close();return}O.set(e,r),(Math.abs(e-y)<3||b===-1)&&P(y)}catch{}finally{k.delete(e)}}}var I=!1;async function L(){if(I)return;I=!0;let e=j;try{for(;;){if(e!==j)return;let t=Math.max(0,y-2),n=Math.min(v-1,y+A);for(let[e,r]of O)(e<t||e>n)&&e!==0&&e!==v-1&&(`close`in r&&r.close(),O.delete(e));let r=[];for(let e=y;e<=n&&r.length<3;e++)D[e]&&!O.has(e)&&!k.has(e)&&r.push(e);if(!r.length)return;await Promise.all(r.map(t=>F(t,e)))}}finally{I=!1}}async function R(){let e=++j;O.forEach(e=>`close`in e&&e.close()),O.clear(),k.clear(),b=-1;let t=await fetch(`film/manifest.json`).then(e=>e.json()).catch(()=>({count:75,p:{w:720,h:1280},l:{w:1440,h:810}}));if(e!==j)return;v=t.count,t.safe&&(f=t.safe);let n=_===`p`?`ph`:`lh`,r=t[n]&&te()?n:_;x=(t[r]??t[_]).w,M=``,N(),A=r===n?30:v;let i=(t.formats??[`webp`]).includes(`avif`)&&await re?`avif`:`webp`;p.dataset.fmt=i,p.dataset.tier=r===n?`hi`:`std`;let a=e=>`film/${r}/${String(e).padStart(3,`0`)}.${i}`;D=Array(v).fill(null);let o=async t=>{try{if(D[t]=E?await fetch(a(t)).then(e=>{if(!e.ok)throw Error(String(e.status));return e.blob()}):a(t),e!==j)return;(t===0||t===v-1)&&await F(t,e),L()}catch{}};await o(0),P(0);let s=[...Array(v).keys()].slice(1),c=0,l=w?2:5;await Promise.all(Array.from({length:l},async()=>{for(;c<s.length&&e===j;)await o(s[c++])}))}var z={intro:document.querySelector(`[data-cap="intro"]`),a:document.querySelector(`[data-cap="a"]`),b:document.querySelector(`[data-cap="b"]`),c:document.querySelector(`[data-cap="c"]`),end:document.querySelector(`[data-cap="end"]`)},B=document.querySelector(`.scroll-hint`),V=document.querySelector(`.film-progress`),H=[[z.a,.2,.4],[z.b,.43,.62],[z.c,.64,.8]];function U(e){let t=.05;z.intro.style.opacity=String(Math.max(0,1-e/.14)),z.intro.style.transform=`translateY(${-e*300}px)`;for(let[n,r,i]of H){let a=Math.min(1,Math.max(0,Math.min((e-r)/t,(i-e)/t)));n.style.opacity=String(a),n.style.transform=`translateY(${(1-a)*24}px)`}let n=Math.min(1,Math.max(0,(e-.86)/.08));z.end.style.opacity=String(n),z.end.style.transform=`translateY(${(1-n)*30}px)`,z.end.classList.toggle(`live`,n>.5),B.style.opacity=e>.03?`0`:`1`,V.style.transform=`scaleX(${e})`}var W=`idle`,G=matchMedia(`(pointer: coarse)`).matches?5200:5600,K=900,ie=()=>document.getElementById(`after-film`),ae=e=>(e<.5?4*e*e*e:1-(-2*e+2)**3/2)*.82+e*.18,q=null,J=document.documentElement;function Y(e){J.classList.toggle(`film-lock`,e),e?q?.stop():q?.start()}function oe(e){let t=Math.min(v-1,Math.max(0,Math.round(e*(v-1))));t!==y&&(y=t,L(),P(t)),U(e)}function X(){if(W!==`idle`)return;W=`playing`,h.dataset.state=W,Y(!0),L();let e=performance.now(),t=n=>{let r=Math.min(1,(n-e)/G);oe(ae(r)),r<1?requestAnimationFrame(t):(y=v-1,P(y),setTimeout(se,K))};requestAnimationFrame(t)}function se(){W=`done`,h.dataset.state=W;let e=ie().getBoundingClientRect().top+scrollY,t=()=>{Y(!1),document.body.classList.add(`film-done`)};q?(q.start(),q.scrollTo(e,{duration:1.3,lock:!0,force:!0,easing:e=>1-(1-e)**3,onComplete:t})):(J.classList.remove(`film-lock`),scrollTo({top:e,behavior:`smooth`}),setTimeout(t,900))}function ce(){W=`idle`,h.dataset.state=W,document.body.classList.remove(`film-done`),y=0,P(0),U(0),L()}var Z=()=>scrollY<4,Q=0,le=[h,document.querySelector(`.site-header`)].filter(Boolean);for(let e of le)e.addEventListener(`wheel`,e=>{W===`playing`?e.preventDefault():W===`idle`&&Z()&&e.deltaY>0&&(e.preventDefault(),X())},{passive:!1}),e.addEventListener(`touchstart`,e=>{Q=e.touches[0]?.clientY??0},{passive:!0}),e.addEventListener(`touchmove`,e=>{W===`idle`&&Z()&&Q-(e.touches[0]?.clientY??Q)>10&&X()},{passive:!0});addEventListener(`keydown`,e=>{[`ArrowDown`,`PageDown`,` `,`End`,`Spacebar`].includes(e.key)&&!e.target.closest?.(`input,textarea,select`)&&(W===`playing`?e.preventDefault():W===`idle`&&Z()&&(e.preventDefault(),X()))}),B.addEventListener(`click`,()=>Z()&&X());var $=0;addEventListener(`scroll`,()=>{$||=requestAnimationFrame(()=>{$=0,document.querySelector(`.site-header`)?.classList.toggle(`is-solid`,scrollY>h.offsetHeight-80),W===`done`&&scrollY<=2&&!J.classList.contains(`film-lock`)?ce():W===`idle`&&scrollY>h.offsetHeight*.5&&(W=`done`,h.dataset.state=W,y=v-1,L(),P(y),U(1),document.body.classList.add(`film-done`)),W===`done`&&document.body.classList.toggle(`film-done`,scrollY>h.offsetHeight*.4)})},{passive:!0});async function ue(){let{default:e}=await n(async()=>{let{default:e}=await import(`./lenis-gsV_eCs-.js`);return{default:e}},[],import.meta.url);q=new e({lerp:matchMedia(`(pointer: coarse)`).matches?.12:.09,smoothWheel:!0,syncTouch:!1});let t=e=>{q.raf(e),requestAnimationFrame(t)};requestAnimationFrame(t),W===`playing`&&q.stop()}`scrollRestoration`in history&&!location.hash&&(history.scrollRestoration=`manual`,scrollTo(0,0)),N(),addEventListener(`resize`,()=>{let e=innerWidth/innerHeight<1?`p`:`l`;e!==_&&(_=e,M=``,R()),N()}),u?(J.classList.add(`reduced`),document.body.classList.add(`film-done`),W=`done`,h.dataset.state=W,R().then(()=>{y=v-1,L(),P(y)}),U(1),z.intro.style.opacity=`0`):(h.dataset.state=W,R(),U(0),ue());

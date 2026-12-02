@@ -85,7 +85,7 @@ test("one swipe plays the whole film, then lands on 'What do you need?'", async 
     return { safe: c.dataset.safe!, fmt: c.dataset.fmt, live: end.classList.contains("live"), h2: end.querySelector("h2")!.getBoundingClientRect().top, head: document.querySelector(".site-header")!.getBoundingClientRect().bottom, sy: scrollY };
   }, m.count - 1, { timeout: 9000, polling: "raf" }).then((h) => h.jsonValue());
   expect(fin.sy).toBeLessThan(4); // finale shown in place, before moving on
-  expect(fin.fmt).toBe("webp");
+  expect(["mp4", "webm"]).toContain(fin.fmt); // real video (H.264 where the browser has it, WebM otherwise)
   // the full-resolution finale still replaces the last film frame (crisp on every screen)
   await expect.poll(() => canvas.getAttribute("data-hd"), { timeout: 3000 }).toBe("1");
   const [x0, y0, x1, y1] = fin.safe.split(",").map(Number);

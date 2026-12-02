@@ -1,4 +1,4 @@
-import{a as e,t}from"./data-EdDgwPJC.js";import{C as n,_ as r,a as i,c as a,g as o,h as s,m as c,t as l,x as u}from"./layout-DLruUGa9.js";var d=e=>e.km>0?s(e.km):`Low km`,f=e=>u.showPrices&&e.price>0?o(e.price):`Call for price`;function p(a,o=!1){let s=a.images[0];return`<article class="card${a.status===`available`?``:` is-`+a.status}">
+import{a as e,t}from"./data-D5Y8L2WQ.js";import{C as n,_ as r,a as i,c as a,g as o,h as s,m as c,t as l,x as u}from"./layout-Bl8gqYZF.js";var d=e=>e.km>0?s(e.km):`Low km`,f=e=>u.showPrices&&e.price>0?o(e.price):`Call for price`;function p(a,o=!1){let s=a.images[0];return`<article class="card${a.status===`available`?``:` is-`+a.status}">
     <a class="card-link" href="bike.html?id=${encodeURIComponent(a.id)}">
       <div class="card-img">
         ${s?e(s,`(min-width: 1100px) 340px, (min-width: 700px) 45vw, 92vw`,`width="600" height="600" alt="" ${o?`fetchpriority="high"`:`loading="lazy"`} decoding="async"`,1600):``}

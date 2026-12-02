@@ -1,4 +1,4 @@
-import{C as e,S as t,i as n,m as r,n as i,x as a}from"./layout-DLruUGa9.js";/* empty css              */document.getElementById(`main`).innerHTML=`<section class="wrap page-hero"><span class="eyebrow">Visit us</span><h1>Find the showroom</h1><p>Come see the bikes in person. Call before you come so we can keep the bike ready.</p></section>
+import{C as e,S as t,i as n,m as r,n as i,x as a}from"./layout-Bl8gqYZF.js";/* empty css              */document.getElementById(`main`).innerHTML=`<section class="wrap page-hero"><span class="eyebrow">Visit us</span><h1>Find the showroom</h1><p>Come see the bikes in person. Call before you come so we can keep the bike ready.</p></section>
 <section class="wrap svc-grid">${a.showrooms.map(i=>`<article class="panel">
   <h2>${r(i.name)}</h2>
   <p>${r(i.address)}${i.addressConfirmed?``:` <span class="pill">Address to be confirmed</span>`}</p>

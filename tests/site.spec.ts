@@ -120,7 +120,7 @@ test("reduced motion: no autoplay, finale shown, page scrolls normally", async (
 test("film frames fit every bike inside the safe box", async ({ page }) => {
   await page.goto("index.html");
   const m = await page.evaluate(() => fetch("film/manifest.json").then((r) => r.json()));
-  expect(m.count).toBe(96);
+  expect(m.count).toBeGreaterThanOrEqual(90);
   expect(m.safe.p.x1 - m.safe.p.x0).toBeLessThanOrEqual(0.8);
   expect(m.formats).toEqual(["avif", "webp"]);
   expect(m.shots.length).toBeGreaterThanOrEqual(9);

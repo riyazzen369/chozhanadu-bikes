@@ -5,7 +5,8 @@ import json,math,os,sys,glob
 import numpy as np,cv2
 from concurrent.futures import ProcessPoolExecutor
 OUT=sys.argv[1] if len(sys.argv)>1 else 'film/out'
-SRC={k:(glob.glob(f'film/src/{k}.*')[0]) for k in ['s1','s2','s3','s4','s5']};SRC['s6']='film/src/s6_studio_v3_p.png';SRC['s6l']='film/src/s6_studio_v3_l.png'  # clean BiRefNet RC 200 still (v2/studio_v3.py)
+# Real-ESRGAN x2 upscales (upscale_src.py) when present, originals otherwise
+SRC={k:(glob.glob(f'film/src_up/{k}.png') or glob.glob(f'film/src/{k}.*'))[0] for k in ['s1','s2','s3','s4','s5']};SRC['s6']='film/src/s6_studio_v3_p.png';SRC['s6l']='film/src/s6_studio_v3_l.png'  # clean BiRefNet RC 200 still (v2/studio_v3.py)
 # shot: src, frames, zoom a->b (1 = fit height portrait), focus a->b, exposure ramp, sweep, smoke amount
 SHOTS=[
  dict(s='s1',n=18,z=(1.30,1.10),f=((0.50,0.70),(0.48,0.68)),ex=(0.12,1.0),sweep=(-0.3,0.9),smoke=1.0,ang=0.5),
@@ -118,11 +119,13 @@ def job(args):
     W,H=(720,1280) if kind=='p' else (1440,810)
     img=render(idx,W,H)
     d=f'{OUT}/{kind}';os.makedirs(d,exist_ok=True)
-    cv2.imwrite(f'{d}/{idx:03d}.webp',img[:,:,::-1],[cv2.IMWRITE_WEBP_QUALITY,74 if kind=='p' else 70])
+    cv2.imwrite(f'{d}/{idx:03d}.webp',img[:,:,::-1],[cv2.IMWRITE_WEBP_QUALITY,76 if kind=='p' else 72])
+    from PIL import Image
+    Image.fromarray(img).save(f'{d}/{idx:03d}.avif',quality=52 if kind=='p' else 48,speed=6)
     return idx
 if __name__=='__main__':
     only=sys.argv[2] if len(sys.argv)>2 else 'pl'
     jobs=[(i,k) for k in only for i in range(TOTAL)]
     with ProcessPoolExecutor(6) as ex: list(ex.map(job,jobs,chunksize=4))
-    json.dump({'count':TOTAL,'p':{'w':720,'h':1280},'l':{'w':1440,'h':810},'safe':SAFE,'shots':[{k:s[k] for k in ('s','n','start')} for s in SHOTS]},open(f'{OUT}/manifest.json','w'))
+    json.dump({'count':TOTAL,'p':{'w':720,'h':1280},'l':{'w':1440,'h':810},'safe':SAFE,'formats':['avif','webp'],'shots':[{k:s[k] for k in ('s','n','start')} for s in SHOTS]},open(f'{OUT}/manifest.json','w'))
     print('frames',TOTAL)

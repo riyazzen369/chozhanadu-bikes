@@ -40,3 +40,8 @@ All bookings land in Supabase `bookings`. If the database can't be reached the r
 ## Known limitations
 - No image upload in Admin yet (paths / URLs only).
 - Bookings don't notify by SMS/email yet — check the Admin page (or add a Supabase webhook later).
+
+### Film: upscaling, formats, smoothness (Dec 2026)
+- Sources s1–s5 are upscaled ×2 with Real-ESRGAN (x2plus ONNX, CPU, tiled) via `scripts/upscale_src.py` → `film/src_up/`; `scripts/build_film_v3.py` prefers those. Frames stay 720×1280 (p) / 1440×810 (l) to cap decoded memory on mid-range Android.
+- Each frame ships as AVIF (q52/48, ~2.5 MB per set) and WebP (q76/72, ~3.3 MB per set); `manifest.formats` = ["avif","webp"]. home.ts feature-detects AVIF and sets `canvas.dataset.fmt`.
+- home.ts: frames fetched → `createImageBitmap` (off-main-thread decode; `<img>.decode()` fallback when deviceMemory < 4), keyframes first, 4 parallel loaders (2 on Save-Data/2g); scrub is one gsap.ticker lerp that redraws only on frame change; canvas backing store capped at dpr 2 and not reallocated on URL-bar resizes; stage/canvas on their own GPU layers.

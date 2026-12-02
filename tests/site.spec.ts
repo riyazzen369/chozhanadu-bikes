@@ -64,6 +64,8 @@ test("home film scrubs frames with scroll", async ({ page, isMobile }) => {
   await expect(page.locator('[data-cap="end"]')).toHaveClass(/live/);
   // the bike's safe box is fully on screen, centred, and below the header
   const vp = page.viewportSize()!;
+  // Chromium decodes AVIF, so the lighter AVIF frames are the ones served
+  expect(await canvas.getAttribute("data-fmt")).toBe("avif");
   const [x0, y0, x1, y1] = (await canvas.getAttribute("data-safe"))!.split(",").map(Number);
   const headBottom = await page.locator(".site-header").evaluate((e) => e.getBoundingClientRect().bottom);
   expect(x0).toBeGreaterThanOrEqual(0);
@@ -84,6 +86,7 @@ test("film frames fit every bike inside the safe box", async ({ page }) => {
   const m = await page.evaluate(() => fetch("film/manifest.json").then((r) => r.json()));
   expect(m.count).toBe(75);
   expect(m.safe.p.x1 - m.safe.p.x0).toBeLessThanOrEqual(0.8);
+  expect(m.formats).toEqual(["avif", "webp"]);
   expect(m.shots.length).toBeGreaterThanOrEqual(6);
 });
 

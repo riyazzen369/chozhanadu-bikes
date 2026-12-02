@@ -1,6 +1,6 @@
 .film{position:relative;height:520vh;height:520svh;background:#000}
-.film-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#000}
-.film-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.film-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#000;contain:layout paint;transform:translateZ(0)}
+.film-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;transform:translateZ(0);will-change:transform}
 .film-grain{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,transparent 55%,rgba(0,0,0,.55));}
 .film-cap{position:absolute;left:0;right:0;padding:0 var(--pad);text-align:center;opacity:0;will-change:transform,opacity;pointer-events:none}
 .film-cap h1,.film-cap h2{text-shadow:0 4px 30px rgba(0,0,0,.7);margin:0}

@@ -75,7 +75,10 @@ getBikes().then(({ bikes }) => {
 });
 
 /* ---------- cinematic film ---------- */
-type Manifest = { count: number; p: { w: number; h: number }; l: { w: number; h: number } };
+type Safe = { x0: number; x1: number; y0: number; y1: number };
+type Manifest = { count: number; p: { w: number; h: number }; l: { w: number; h: number }; safe?: { p: Safe; l: Safe } };
+/** Region of each frame (0..1) that always contains the whole bike; drawing never crops it. */
+let safe: { p: Safe; l: Safe } = { p: { x0: 0.15, x1: 0.85, y0: 0.46, y1: 0.88 }, l: { x0: 0.22, x1: 0.78, y0: 0.3, y1: 0.96 } };
 const canvas = document.querySelector<HTMLCanvasElement>(".film-canvas")!;
 const ctx = canvas.getContext("2d", { alpha: false })!;
 const frames: (HTMLImageElement | null)[] = [];
@@ -104,16 +107,30 @@ function draw(i: number) {
   const img = nearest(i);
   if (!img) return;
   if (drawn === i && img === frames[i]) return;
-  const cw = canvas.width, ch = canvas.height;
-  const s = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
-  const w = img.naturalWidth * s, h = img.naturalHeight * s;
-  ctx.drawImage(img, (cw - w) / 2, (ch - h) / 2, w, h);
+  const cw = canvas.width, ch = canvas.height, iw = img.naturalWidth, ih = img.naturalHeight;
+  const sf = safe[kind];
+  // cover the screen, but shrink if that would crop the bike's safe box (very tall / very wide screens)
+  const s = Math.min(Math.max(cw / iw, ch / ih), cw / ((sf.x1 - sf.x0) * iw), ch / ((sf.y1 - sf.y0) * ih));
+  const w = iw * s, h = ih * s;
+  const clampOff = (o: number, view: number, a: number, b: number) => {
+    // keep [a,b] (safe box edges, px from image origin) inside [0, view]
+    if (o + a < 0) o = -a;
+    if (o + b > view) o = view - b;
+    return o;
+  };
+  const ox = clampOff((cw - w) / 2, cw, sf.x0 * w, sf.x1 * w);
+  const oy = clampOff((ch - h) / 2, ch, sf.y0 * h, sf.y1 * h);
+  if (w < cw || h < ch) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, ch); }
+  ctx.drawImage(img, ox, oy, w, h);
+  const k = cw / (canvas.clientWidth || cw);
+  canvas.dataset.safe = [ox + sf.x0 * w, oy + sf.y0 * h, ox + sf.x1 * w, oy + sf.y1 * h].map((v) => Math.round(v / k)).join(",");
   drawn = frames[i] ? i : -1;
   canvas.dataset.frame = String(i);
 }
 async function loadFrames() {
   const m: Manifest = await fetch("film/manifest.json").then((r) => r.json()).catch(() => ({ count: 75 }) as Manifest);
   count = m.count;
+  if (m.safe) safe = m.safe;
   const src = (i: number) => `film/${kind}/${String(i).padStart(3, "0")}.webp`;
   const load = (i: number) =>
     new Promise<void>((res) => {
@@ -185,6 +202,14 @@ async function initMotion() {
       });
       capAt(st.progress);
     },
+  });
+  // once the film starts scrolling away, give the header a solid backdrop so nothing slides under it
+  const header = document.querySelector<HTMLElement>(".site-header");
+  ScrollTrigger.create({
+    trigger: ".film",
+    start: "bottom bottom-=2",
+    onEnter: () => header?.classList.add("is-solid"),
+    onLeaveBack: () => header?.classList.remove("is-solid"),
   });
 }
 

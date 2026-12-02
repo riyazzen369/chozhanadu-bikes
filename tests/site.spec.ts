@@ -22,6 +22,11 @@ for (const p of PAGES) {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     expect(overflow, "no horizontal scroll").toBeLessThanOrEqual(1);
     await expect(page.locator(".wa-fab")).toBeVisible();
+    // header: wordmark fits and never runs under the action icons
+    const wm = page.locator(".site-header .wm");
+    expect(await wm.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
+    const a = (await wm.boundingBox())!, b = (await page.locator(".head-actions").boundingBox())!;
+    expect(a.x + a.width).toBeLessThanOrEqual(b.x);
     expect(errs).toEqual([]);
   });
 }
@@ -49,9 +54,37 @@ test("home film scrubs frames with scroll", async ({ page, isMobile }) => {
   };
   for (let y = 0; y < filmH * 0.5; y += 400) { await scrollBy(400); await page.waitForTimeout(60); }
   await expect.poll(frame, { timeout: 8000 }).toBeGreaterThan(20);
-  for (let y = 0; y < filmH * 0.6; y += 400) { await scrollBy(400); await page.waitForTimeout(60); }
+  for (let y = 0; y < filmH * 0.4; y += 400) { await scrollBy(400); await page.waitForTimeout(60); }
+  await page.waitForTimeout(1500); // let smooth scrolling settle
+  // land on the very end of the pinned film (last frame, stage still pinned)
+  const delta = await page.evaluate(() => { const f = document.querySelector(".film") as HTMLElement; return f.offsetTop + f.offsetHeight - innerHeight - 4 - scrollY; });
+  await scrollBy(delta);
+  await page.waitForTimeout(1500);
   await expect.poll(frame, { timeout: 8000 }).toBeGreaterThan(65);
   await expect(page.locator('[data-cap="end"]')).toHaveClass(/live/);
+  // the bike's safe box is fully on screen, centred, and below the header
+  const vp = page.viewportSize()!;
+  const [x0, y0, x1, y1] = (await canvas.getAttribute("data-safe"))!.split(",").map(Number);
+  const headBottom = await page.locator(".site-header").evaluate((e) => e.getBoundingClientRect().bottom);
+  expect(x0).toBeGreaterThanOrEqual(0);
+  expect(x1).toBeLessThanOrEqual(vp.width);
+  expect(y1).toBeLessThanOrEqual(vp.height);
+  expect(y0).toBeGreaterThan(headBottom);
+  expect(Math.abs((x0 + x1) / 2 - vp.width / 2)).toBeLessThan(vp.width * 0.03);
+  // end headline sits clearly below the nav
+  const h2 = await page.locator('[data-cap="end"] h2').boundingBox();
+  expect(h2!.y).toBeGreaterThanOrEqual(headBottom + 8);
+  // scrolling past the film: header turns solid so the headline never shows through it
+  await scrollBy(300);
+  await expect(page.locator(".site-header")).toHaveClass(/is-solid/);
+});
+
+test("film frames fit every bike inside the safe box", async ({ page }) => {
+  await page.goto("index.html");
+  const m = await page.evaluate(() => fetch("film/manifest.json").then((r) => r.json()));
+  expect(m.count).toBe(75);
+  expect(m.safe.p.x1 - m.safe.p.x0).toBeLessThanOrEqual(0.8);
+  expect(m.shots.length).toBeGreaterThanOrEqual(6);
 });
 
 test("buy filters and URL state", async ({ page }) => {

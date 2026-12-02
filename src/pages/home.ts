@@ -196,9 +196,9 @@ const hint = document.querySelector<HTMLElement>(".scroll-hint")!;
 const bar = document.querySelector<HTMLElement>(".film-progress")!;
 // window [in, out] for each caption in film progress 0..1
 const windows: [HTMLElement, number, number][] = [
-  [caps.a, 0.2, 0.4],
-  [caps.b, 0.43, 0.62],
-  [caps.c, 0.64, 0.8],
+  [caps.a, 0.15, 0.33],
+  [caps.b, 0.36, 0.57],
+  [caps.c, 0.6, 0.76],
 ];
 const lastStyle = new WeakMap<HTMLElement, string>();
 function put(el: HTMLElement, o: number, y: number) {
@@ -233,8 +233,7 @@ type State = "idle" | "playing" | "done";
 let state: State = "idle";
 const HOLD = 1400; // linger on the RC 200 finale before moving on
 const next = () => document.getElementById("after-film")!;
-// the eased timing is baked into the video, so film progress (for captions) is this curve of playback time
-const easeIO = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2) * 0.82 + t * 0.18;
+// the camera moves and dissolves are baked into the video, so film progress (for captions) is simply playback time
 let lenis: { stop(): void; start(): void; scrollTo(t: number | HTMLElement, o?: Record<string, unknown>): void; raf(t: number): void } | null = null;
 const html = document.documentElement;
 function lock(v: boolean) {
@@ -258,7 +257,7 @@ function play() {
   void video.play().catch(() => toFinale());
   const tick = () => {
     if (state !== "playing" || video.ended) return;
-    setProgress(easeIO(video.duration ? Math.min(1, video.currentTime / video.duration) : 0));
+    setProgress(video.duration ? Math.min(1, video.currentTime / video.duration) : 0);
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);

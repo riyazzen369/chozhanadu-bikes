@@ -53,3 +53,6 @@ html.film-lock,html.film-lock body{overflow:hidden;overscroll-behavior:none}
 
 button.scroll-hint{background:none;border:0;padding:8px 14px;min-width:64px;min-height:64px;cursor:pointer;font:inherit;color:var(--chrome);letter-spacing:.24em;text-transform:uppercase;font-size:.78rem;z-index:3}
 .film[data-state=playing] .scroll-hint,.film[data-state=done] .scroll-hint{pointer-events:none}
+.film-hd{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .5s ease;pointer-events:none;transform:translateZ(0)}
+.film-hd.on{opacity:1}
+.reduced .film-hd{transition:none}

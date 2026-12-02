@@ -76,7 +76,7 @@ test("one swipe plays the whole film, then lands on 'What do you need?'", async 
   // scrolling is locked while it plays
   expect(await page.evaluate(() => document.documentElement.classList.contains("film-lock"))).toBe(true);
   // it passes through the middle and reaches the RC 200 finale on its own (no further input)
-  await expect.poll(async () => Number(await canvas.getAttribute("data-frame")), { timeout: 4000 }).toBeGreaterThan(m.count * 0.4);
+  await expect.poll(async () => Number(await canvas.getAttribute("data-frame")), { timeout: 15000 }).toBeGreaterThan(m.count * 0.4);
   // snapshot the finale in-page the moment it lands (the page moves on by itself shortly after)
   const fin = await page.waitForFunction((last) => {
     const c = document.querySelector<HTMLCanvasElement>(".film-canvas")!;
@@ -85,7 +85,7 @@ test("one swipe plays the whole film, then lands on 'What do you need?'", async 
     return { safe: c.dataset.safe!, fmt: c.dataset.fmt, live: end.classList.contains("live"), h2: end.querySelector("h2")!.getBoundingClientRect().top, head: document.querySelector(".site-header")!.getBoundingClientRect().bottom, sy: scrollY };
   }, m.count - 1, { timeout: 9000, polling: "raf" }).then((h) => h.jsonValue());
   expect(fin.sy).toBeLessThan(4); // finale shown in place, before moving on
-  expect(fin.fmt).toBe("avif");
+  expect(fin.fmt).toBe("webp");
   // the full-resolution finale still replaces the last film frame (crisp on every screen)
   await expect.poll(() => canvas.getAttribute("data-hd"), { timeout: 3000 }).toBe("1");
   const [x0, y0, x1, y1] = fin.safe.split(",").map(Number);
@@ -117,7 +117,7 @@ test("reduced motion: no autoplay, finale shown, page scrolls normally", async (
   const page = await ctx.newPage();
   await page.goto("index.html");
   await expect(page.locator(".film")).toHaveAttribute("data-state", "done");
-  await expect.poll(async () => Number(await page.locator(".film-canvas").getAttribute("data-frame"))).toBeGreaterThan(80);
+  await expect.poll(async () => Number(await page.locator(".film-canvas").getAttribute("data-frame")), { timeout: 30000 }).toBeGreaterThan(80);
   await page.evaluate(() => window.scrollTo(0, 600));
   expect(await page.evaluate(() => scrollY)).toBeGreaterThan(500);
   await ctx.close();

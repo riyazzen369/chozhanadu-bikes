@@ -12,6 +12,7 @@ main.innerHTML = `
 <section class="film" aria-label="${esc(BRAND.name)} intro film">
   <div class="film-stage">
     <canvas class="film-canvas" aria-hidden="true"></canvas>
+    <canvas class="film-hd" aria-hidden="true"></canvas>
     <div class="film-grain" aria-hidden="true"></div>
     <div class="film-cap cap-intro" data-cap="intro">
       <img src="${BRAND.logoLarge}" alt="${esc(BRAND.logoAlt)}" width="170" height="170" fetchpriority="high">
@@ -93,7 +94,10 @@ let curF = 0; // fractional film position last drawn (frames are blended for 60 
 let drawnKey = "";
 let frameW = 720;
 let baseW = 720; // resolution the canvas is sized for: the film frames, or the crisper finale still when it is used
-let finale: Frame | null = null; // full-resolution still of the last frame, swapped in once the film lands
+let finale: Frame | null = null; // full-resolution still of the last frame, crossfaded in once the film lands
+const hdCanvas = document.querySelector<HTMLCanvasElement>(".film-hd")!;
+const hdCtx = hdCanvas.getContext("2d")!;
+let hdOn = false, hdDrawn = false;
 
 // ---- device tier: hi-res frames only where memory, cores and screen make them worthwhile ----
 const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean; effectiveType?: string } };
@@ -112,8 +116,10 @@ let windowSize = 96; // decoded frames kept (hi tier keeps fewer so memory stays
 let gen = 0;
 
 let lastCss = "";
+let cssW = 0, cssH = 0; // cached so drawing never reads layout (no forced reflow per frame)
 function size() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
+  cssW = w; cssH = h;
   const frameH = kind === "p" ? baseW * (16 / 9) : baseW * (9 / 16);
   const coverCss = Math.max(w / baseW, h / frameH);
   const dpr = Math.max(1, Math.min(devicePixelRatio || 1, 3, 1 / coverCss));
@@ -122,9 +128,11 @@ function size() {
   lastCss = key;
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(h * dpr);
-  ctx.imageSmoothingQuality = "high";
+  ctx.imageSmoothingQuality = "low"; // cheapest filter while the film plays; the finale uses its own high-quality canvas
   drawnKey = "";
+  hdDrawn = false;
   draw(curF);
+  if (hdOn) drawHd();
 }
 function nearest(i: number): [Frame, number] | null {
   for (let d = 0; d < count; d++) {
@@ -133,39 +141,57 @@ function nearest(i: number): [Frame, number] | null {
   }
   return null;
 }
-/** The decoded frame closest to i; the last frame is the full-resolution finale still once that has loaded. */
-function pick(i: number): [Frame, number] | null {
-  const hit = nearest(i);
-  return hit && hit[1] === count - 1 && finale ? [finale, hit[1]] : hit;
-}
-/** Draw film position f (fractional): the two neighbouring frames are blended, so motion is smooth at 60 fps. */
-function draw(f: number) {
-  curF = f;
-  const a = Math.min(count - 1, Math.max(0, Math.floor(f))), m = f - a;
-  const ha = pick(a);
-  if (!ha) return;
-  const hb = m > 0.04 && a < count - 1 ? pick(a + 1) : null;
-  const blend = hb && hb[1] !== ha[1] ? m : 0;
-  const key = `${ha[1]}:${blend ? hb![1] : -1}:${Math.round(blend * 32)}:${ha[0] === finale ? 1 : 0}`;
-  if (key === drawnKey) return;
-  const img = ha[0];
-  const cw = canvas.width, ch = canvas.height, iw = fw(img), ih = fh(img);
+/** Where an image of iw×ih is drawn on a cw×ch canvas: cover the screen, shrink if that would crop the bike's safe box. */
+function geom(iw: number, ih: number, cw: number, ch: number) {
   const sf = safe[kind];
-  // cover the screen, but shrink if that would crop the bike's safe box (very tall / very wide screens)
   const s = Math.min(Math.max(cw / iw, ch / ih), cw / ((sf.x1 - sf.x0) * iw), ch / ((sf.y1 - sf.y0) * ih));
   const w = iw * s, h = ih * s;
   const clampOff = (o: number, view: number, a: number, b: number) => { if (o + a < 0) o = -a; if (o + b > view) o = view - b; return o; };
   const ox = clampOff((cw - w) / 2, cw, sf.x0 * w, sf.x1 * w);
   const oy = clampOff((ch - h) / 2, ch, sf.y0 * h, sf.y1 * h);
-  ctx.globalAlpha = 1;
-  if (w < cw || h < ch) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, ch); }
-  ctx.drawImage(img, ox, oy, w, h);
-  if (blend && hb) { ctx.globalAlpha = blend; ctx.drawImage(hb[0], ox, oy, w, h); ctx.globalAlpha = 1; }
-  const k = cw / (canvas.clientWidth || cw);
-  canvas.dataset.safe = [ox + sf.x0 * w, oy + sf.y0 * h, ox + sf.x1 * w, oy + sf.y1 * h].map((v) => Math.round(v / k)).join(",");
-  drawnKey = key;
-  canvas.dataset.frame = String(blend > 0.5 && hb ? hb[1] : ha[1]);
-  canvas.dataset.hd = ha[0] === finale ? "1" : "0";
+  return { ox, oy, w, h, sf };
+}
+let blendOn = true;      // frame blending (60 fps feel); switched off automatically if the device can't keep up
+let lastSafe = "";
+/** Draw film position f (fractional): the two neighbouring frames are blended, so motion is smooth at 60 fps. */
+function draw(f: number) {
+  curF = f;
+  const a = Math.min(count - 1, Math.max(0, Math.floor(f))), m = f - a;
+  const ha = nearest(a);
+  if (!ha) return;
+  const hb = blendOn && m > 0.04 && a < count - 1 ? nearest(a + 1) : null;
+  const blend = hb && hb[1] !== ha[1] ? m : 0;
+  const key = `${ha[1]}:${blend ? hb![1] : -1}:${Math.round(blend * 32)}`;
+  if (key !== drawnKey) {
+    const img = ha[0];
+    const cw = canvas.width, ch = canvas.height;
+    const { ox, oy, w, h, sf } = geom(fw(img), fh(img), cw, ch);
+    ctx.globalAlpha = 1;
+    if (w < cw || h < ch) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, ch); }
+    ctx.drawImage(img, ox, oy, w, h);
+    if (blend && hb) { ctx.globalAlpha = blend; ctx.drawImage(hb[0], ox, oy, w, h); ctx.globalAlpha = 1; }
+    const k = cw / (cssW || cw);
+    const safeStr = [ox + sf.x0 * w, oy + sf.y0 * h, ox + sf.x1 * w, oy + sf.y1 * h].map((v) => Math.round(v / k)).join(",");
+    if (safeStr !== lastSafe) { lastSafe = safeStr; canvas.dataset.safe = safeStr; }
+    drawnKey = key;
+    canvas.dataset.frame = String(blend > 0.5 && hb ? hb[1] : ha[1]);
+  }
+  // the full-resolution finale still crossfades in over the last frame (one draw, then compositor-only)
+  const end = f >= count - 1.001 && !!finale;
+  if (end !== hdOn) { hdOn = end; if (end) drawHd(); hdCanvas.classList.toggle("on", end); canvas.dataset.hd = end ? "1" : "0"; }
+}
+/** One-off high-quality draw of the finale still onto its own canvas. */
+function drawHd() {
+  if (!finale) return;
+  const dpr = Math.min(devicePixelRatio || 1, 3);
+  const w = Math.round(cssW * dpr), h = Math.round(cssH * dpr);
+  if (hdCanvas.width !== w || hdCanvas.height !== h) { hdCanvas.width = w; hdCanvas.height = h; hdDrawn = false; }
+  if (hdDrawn) return;
+  const g = geom(fw(finale), fh(finale), w, h);
+  hdCtx.imageSmoothingQuality = "high";
+  hdCtx.fillStyle = "#000"; hdCtx.fillRect(0, 0, w, h);
+  hdCtx.drawImage(finale, g.ox, g.oy, g.w, g.h);
+  hdDrawn = true;
 }
 const avifOk: Promise<boolean> = new Promise((res) => {
   const im = new Image();
@@ -184,25 +210,14 @@ async function decode(i: number, my: number) {
     decoded.set(i, f);
     canvas.dataset.decoded = String(decoded.size);
     if (Math.abs(i - current) < 3 || drawnKey === "") draw(curF);
-  } catch { /* keep the nearest decoded frame */ } finally { pending.delete(i); }
+  } catch { /* keep the nearest decoded frame */ } finally { pending.delete(i); if (my === gen) pump(); }
 }
-/** Keep [cur-2, cur+window) decoded, drop the rest (hi tier); decode the nearest missing first. */
-let pumping = false;
-async function pump() {
-  if (pumping) return;
-  pumping = true;
-  const my = gen;
-  try {
-    for (;;) {
-      if (my !== gen) return;
-      const lo = Math.max(0, current - 2), hi = Math.min(count - 1, current + windowSize);
-      for (const [k, f] of decoded) if ((k < lo || k > hi) && k !== 0 && k !== count - 1) { if ("close" in f) f.close(); decoded.delete(k); }
-      const want: number[] = [];
-      for (let i = current; i <= hi && want.length < 3; i++) if (blobs[i] && !decoded.has(i) && !pending.has(i)) want.push(i);
-      if (!want.length) return;
-      await Promise.all(want.map((i) => decode(i, my)));
-    }
-  } finally { pumping = false; }
+/** Keep [cur-2, cur+window) decoded, drop the rest; always keep a few decodes in flight (no batch barrier, so the decoder never idles). */
+const MAX_INFLIGHT = 4;
+function pump() {
+  const lo = Math.max(0, current - 2), hi = Math.min(count - 1, current + windowSize);
+  for (const [k, f] of decoded) if ((k < lo || k > hi) && k !== 0 && k !== count - 1) { if ("close" in f) f.close(); decoded.delete(k); }
+  for (let i = current; i <= hi && pending.size < MAX_INFLIGHT; i++) if (blobs[i] && !decoded.has(i) && !pending.has(i)) void decode(i, gen);
 }
 /** Full-resolution still of the last frame (same composition), shown once the film lands: crisp on every phone. */
 async function loadFinale(my: number, url: string) {
@@ -212,8 +227,8 @@ async function loadFinale(my: number, url: string) {
     if (canBitmap) f = await createImageBitmap(blob);
     else { const im = new Image(); im.decoding = "async"; im.src = URL.createObjectURL(blob); await im.decode(); f = im; }
     if (my !== gen) { if ("close" in f) f.close(); return; }
-    finale = f; drawnKey = "";
-    if (Math.floor(curF) >= count - 1) draw(curF);
+    finale = f; hdDrawn = false; hdOn = false;
+    draw(curF);
   } catch { /* the film's own last frame stays */ }
 }
 async function loadFrames() {
@@ -221,7 +236,7 @@ async function loadFrames() {
   decoded.forEach((f) => "close" in f && f.close());
   decoded.clear(); pending.clear(); drawnKey = "";
   if (finale && "close" in finale) finale.close();
-  finale = null;
+  finale = null; hdOn = false; hdDrawn = false; hdCanvas.classList.remove("on");
   const m: Manifest = await fetch("film/manifest.json").then((r) => r.json()).catch(() => ({ count: 75, p: { w: 720, h: 1280 }, l: { w: 1440, h: 810 } }) as Manifest);
   if (my !== gen) return;
   count = m.count;
@@ -230,10 +245,12 @@ async function loadFrames() {
   const dir = m[hiKey] && wantHi() ? hiKey : kind;
   frameW = (m[dir] ?? m[kind]).w;
   const fin = wantFinaleHd ? m.finale?.[kind] : undefined;
-  baseW = Math.max(frameW, fin?.w ?? 0); // size the canvas for the crisp finale still so it is not upscaled by the browser
+  baseW = frameW;
   lastCss = ""; size();
   windowSize = dir === hiKey ? 30 : count; // hi: ~30 × 8 MB decoded max; std: all frames (≈3.7 MB each)
-  const ext = (m.formats ?? ["webp"]).includes("avif") && (await avifOk) ? "avif" : "webp";
+  // frames are tiny either way (25-35 KB), but WebP decodes several times faster than AVIF on phone CPUs, which is what keeps playback smooth
+  const ext = "webp";
+  const fext = (m.formats ?? ["webp"]).includes("avif") && (await avifOk) ? "avif" : "webp"; // the finale still is decoded once, so the smaller AVIF is fine
   canvas.dataset.fmt = ext;
   canvas.dataset.tier = dir === hiKey ? "hi" : "std";
   const src = (i: number) => `film/${dir}/${String(i).padStart(3, "0")}.${ext}`;
@@ -248,7 +265,7 @@ async function loadFrames() {
   };
   await get(0);
   draw(0);
-  if (fin) loadFinale(my, `film/finale-${kind}.${ext}`);
+  if (fin) loadFinale(my, `film/finale-${kind}.${fext}`);
   const order = [...Array(count).keys()].slice(1);
   let next = 0;
   const workers = lowNet ? 2 : 5;
@@ -271,23 +288,33 @@ const windows: [HTMLElement, number, number][] = [
   [caps.b, 0.43, 0.62],
   [caps.c, 0.64, 0.8],
 ];
+const lastStyle = new WeakMap<HTMLElement, string>();
+function put(el: HTMLElement, o: number, y: number) {
+  const op = o < 0.01 ? "0" : o > 0.99 ? "1" : o.toFixed(3);
+  const tr = y === 0 ? "" : `translate3d(0,${y.toFixed(1)}px,0)`;
+  const k = op + "|" + tr;
+  if (lastStyle.get(el) === k) return;
+  lastStyle.set(el, k);
+  el.style.opacity = op;
+  el.style.transform = tr;
+}
+let lastLive: boolean | null = null, lastHint = "", lastBar = "";
 function capAt(p: number) {
   const fade = 0.05;
-  caps.intro.style.opacity = String(Math.max(0, 1 - p / 0.14));
-  caps.intro.style.transform = `translateY(${-p * 300}px)`;
+  put(caps.intro, Math.max(0, 1 - p / 0.14), -p * 300);
   for (const [el, a, b] of windows) {
     const o = Math.min(1, Math.max(0, Math.min((p - a) / fade, (b - p) / fade)));
-    el.style.opacity = String(o);
-    el.style.transform = `translateY(${(1 - o) * 24}px)`;
+    put(el, o, (1 - o) * 24);
   }
   const e = Math.min(1, Math.max(0, (p - 0.86) / 0.08));
-  caps.end.style.opacity = String(e);
-  caps.end.style.transform = `translateY(${(1 - e) * 30}px)`;
-  caps.end.classList.toggle("live", e > 0.5);
-  hint.style.opacity = p > 0.03 ? "0" : "1";
-  bar.style.transform = `scaleX(${p})`;
+  put(caps.end, e, (1 - e) * 30);
+  const live = e > 0.5;
+  if (live !== lastLive) { lastLive = live; caps.end.classList.toggle("live", live); }
+  const hv = p > 0.03 ? "0" : "1";
+  if (hv !== lastHint) { lastHint = hv; hint.style.opacity = hv; }
+  const bv = `scaleX(${p.toFixed(3)})`;
+  if (bv !== lastBar) { lastBar = bv; bar.style.transform = bv; }
 }
-
 
 /* ---------- playback ---------- */
 type State = "idle" | "playing" | "done";
@@ -317,27 +344,40 @@ function play() {
   pump();
   // wall-clock timing; if a frame is not decoded yet the film waits (never skips), at most 2.5 s in total
   const t0 = performance.now();
-  let stalled = 0, last = t0, budget = 2500;
+  let stalled = 0, last = t0, budget = 2500, slow = 0;
   const step = (now: number) => {
     const dt = now - last; last = now;
     const f = easeIO(Math.min(1, (now - t0 - stalled) / DUR)) * (count - 1);
     const need = Math.min(count - 1, Math.ceil(f) + 1);
     if (!decoded.has(need) && budget > 0) { budget -= dt; stalled += dt; pump(); }
     const t = Math.min(1, (now - t0 - stalled) / DUR);
+    const c0 = performance.now();
     setFrame(easeIO(t));
+    // if drawing alone eats the frame budget (software canvas, weak phone) drop the blend rather than stutter
+    if (blendOn) { slow = performance.now() - c0 > 9 ? slow + 1 : Math.max(0, slow - 1); if (slow > 8) blendOn = false; }
     if (t < 1) requestAnimationFrame(step);
     else { current = count - 1; setFrame(1); setTimeout(finish, HOLD); }
+  };
+  requestAnimationFrame(step);
+}
+/** Smooth eased scroll to y; plain rAF + one scrollTo per frame (no scroll library, no layout reads). */
+function glide(y: number, ms: number, done: () => void) {
+  const from = scrollY, dist = y - from, t0 = performance.now();
+  const ease = (x: number) => 1 - Math.pow(1 - x, 3);
+  const step = (now: number) => {
+    const t = Math.min(1, (now - t0) / ms);
+    scrollTo({ top: from + dist * ease(t), behavior: "instant" as ScrollBehavior });
+    if (t < 1) requestAnimationFrame(step); else done();
   };
   requestAnimationFrame(step);
 }
 function finish() {
   state = "done";
   film.dataset.state = state;
-  const el = next();
-  const top = el.getBoundingClientRect().top + scrollY;
+  const top = next().getBoundingClientRect().top + scrollY;
   const done = () => { lock(false); document.body.classList.add("film-done"); };
-  if (lenis) { lenis.start(); lenis.scrollTo(top, { duration: 1.3, lock: true, force: true, easing: (x: number) => 1 - Math.pow(1 - x, 3), onComplete: done }); }
-  else { html.classList.remove("film-lock"); scrollTo({ top, behavior: "smooth" }); setTimeout(done, 900); }
+  lenis?.stop();
+  glide(top, 1300, done);
 }
 function reset() {
   state = "idle";
@@ -384,9 +424,10 @@ addEventListener("scroll", () => {
 }, { passive: true });
 
 async function initSmooth() {
+  // smooth-wheel is only useful with a mouse; phones keep native compositor scrolling (nothing extra to run)
+  if (!matchMedia("(pointer: fine)").matches) return;
   const { default: Lenis } = await import("lenis");
-  const touch = matchMedia("(pointer: coarse)").matches;
-  lenis = new Lenis({ lerp: touch ? 0.12 : 0.09, smoothWheel: true, syncTouch: false }) as unknown as typeof lenis;
+  lenis = new Lenis({ lerp: 0.09, smoothWheel: true, syncTouch: false }) as unknown as typeof lenis;
   const loop = (t: number) => { lenis!.raf(t); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
   if (state === "playing") lenis!.stop();
@@ -412,5 +453,6 @@ if (reduced) {
   film.dataset.state = state;
   loadFrames();
   capAt(0);
-  initSmooth();
+  const idle = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+  if (idle) idle(() => void initSmooth(), { timeout: 2500 }); else setTimeout(() => void initSmooth(), 1200);
 }

@@ -189,7 +189,7 @@ a,button,label,summary,input,select,textarea{-webkit-tap-highlight-color:transpa
 .rv{opacity:0;transform:translateY(18px)}
 .rv.in{opacity:1;transform:none;transition:opacity .55s ease var(--d,0ms),transform .6s cubic-bezier(.2,.8,.2,1) var(--d,0ms)}
 /* page-to-page cross-fade (Chromium cross-document view transitions) */
-@view-transition{navigation:auto}
+@media (hover:hover) and (pointer:fine){@view-transition{navigation:auto}}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
 /* thumb-reach action bar */
 .m-bar{position:fixed;left:0;right:0;bottom:0;z-index:45;display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:8px;padding:10px max(12px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(10,10,11,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);transition:transform .3s cubic-bezier(.2,.8,.2,1)}

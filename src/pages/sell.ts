@@ -12,11 +12,11 @@ document.getElementById("main")!.innerHTML = `<section class="wrap page-hero"><s
   <form class="panel steps-form" id="sell" data-slot="slot">
     <h2 class="step-h">Your bike</h2>
     <div class="grid-2">
-      <label class="field"><span>Registration number (optional)</span><input name="reg_no" maxlength="14" placeholder="TN 45 AB 1234" autocapitalize="characters"></label>
+      <label class="field"><span>Registration number (optional)</span><input name="reg_no" maxlength="14" placeholder="TN 45 AB 1234" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="next"></label>
       <label class="field"><span>Brand</span><select name="brand" required><option value="">Select brand</option>${brands.map((b) => `<option>${b}</option>`).join("")}</select></label>
-      <label class="field"><span>Model</span><input name="model" required maxlength="60" placeholder="e.g. RC 200, R15 V3, Classic 350"></label>
+      <label class="field"><span>Model</span><input name="model" required autocomplete="off" enterkeyhint="next" maxlength="60" placeholder="e.g. RC 200, R15 V3, Classic 350"></label>
       <label class="field"><span>Model year</span><select name="year" required>${Array.from({ length: 16 }, (_, i) => y - i).map((v) => `<option>${v}</option>`).join("")}</select></label>
-      <label class="field"><span>Km driven</span><input name="km" type="number" inputmode="numeric" min="0" max="300000" required placeholder="e.g. 18000"></label>
+      <label class="field"><span>Km driven</span><input name="km" type="number" inputmode="numeric" enterkeyhint="next" min="0" max="300000" required placeholder="e.g. 18000"></label>
       <label class="field"><span>Owners</span><select name="owners"><option value="1">1st owner</option><option value="2">2nd owner</option><option value="3">3rd owner or more</option></select></label>
       <label class="field"><span>Condition</span><select name="condition"><option>Excellent</option><option selected>Good</option><option>Needs some work</option></select></label>
       <label class="field"><span>Loan on the bike?</span><select name="loan"><option>No</option><option>Yes, still paying</option></select></label>

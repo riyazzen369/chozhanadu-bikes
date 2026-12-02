@@ -10,7 +10,7 @@ document.getElementById("main")!.innerHTML = `<section class="wrap page-hero"><s
   ${emiWidget("emi", 120000)}
   <div class="panel"><h2>Ask about finance</h2><form id="fin">
     <label class="field"><span>Bike you're interested in</span><input name="bike" maxlength="80"></label>
-    <label class="field"><span>Down payment you have in mind (optional)</span><input name="down_payment" inputmode="numeric" maxlength="12"></label>
+    <label class="field"><span>Down payment you have in mind (optional)</span><input name="down_payment" type="text" inputmode="numeric" pattern="[0-9,₹ ]*" enterkeyhint="done" placeholder="e.g. 30,000" maxlength="12"></label>
     ${contactFields()}<button class="btn btn-primary btn-block" type="submit">Request a call back</button></form>
     <p class="muted" style="font-size:.85rem;margin-top:10px">Or call <a href="${telHref(BRAND.phones[0])}">${fmtPhone(BRAND.phones[0])}</a>.</p>
   </div>

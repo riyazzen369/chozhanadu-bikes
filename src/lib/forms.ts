@@ -21,23 +21,64 @@ export function slotPicker(name = "slot", days = 7): string {
 
 export function contactFields(opts: { city?: boolean; email?: boolean } = {}): string {
   return `<div class="grid-2">
-    <label class="field"><span>Full name</span><input name="name" autocomplete="name" required minlength="2" maxlength="80"></label>
-    <label class="field"><span>Mobile number</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" required pattern="[0-9+ \\-]{10,16}" placeholder="98xxxxxxxx"></label>
-    ${opts.email ? `<label class="field"><span>Email (optional)</span><input name="email" type="email" autocomplete="email" maxlength="120"></label>` : ""}
-    ${opts.city !== false ? `<label class="field"><span>Your area / town</span><input name="city" autocomplete="address-level2" maxlength="60" value="${esc(BRAND.city)}"></label>` : ""}
+    <label class="field"><span>Full name</span><input name="name" autocomplete="name" autocapitalize="words" enterkeyhint="next" required minlength="2" maxlength="80"></label>
+    <label class="field"><span>Mobile number</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel-national" enterkeyhint="next" required pattern="(\\+?91[ \\-]?)?[6-9][0-9]{4}[ \\-]?[0-9]{5}" maxlength="16" placeholder="98765 43210"></label>
+    ${opts.email ? `<label class="field"><span>Email (optional)</span><input name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="next" maxlength="120"></label>` : ""}
+    ${opts.city !== false ? `<label class="field"><span>Your area / town</span><input name="city" autocomplete="address-level2" autocapitalize="words" enterkeyhint="done" maxlength="60" value="${esc(BRAND.city)}"></label>` : ""}
   </div>`;
 }
 
 /** Wire a <form>: validates, writes to Supabase `bookings`, falls back to local queue + WhatsApp. */
+function errText(el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement): string {
+  const v = el.validity;
+  if (v.valid) return "";
+  if (el.name === "phone") return v.valueMissing ? "We need your mobile number to call you back." : "Enter a 10-digit mobile number, e.g. 98765 43210.";
+  if (v.valueMissing) return el instanceof HTMLSelectElement ? "Please choose one." : "Please fill this in.";
+  if (v.typeMismatch) return "That doesn't look like a valid email.";
+  if (v.tooShort) return `At least ${(el as HTMLInputElement).minLength} characters, please.`;
+  if (v.rangeOverflow || v.rangeUnderflow) return "That number looks out of range.";
+  return "Please check this.";
+}
+
+/** Shows or clears the inline message for one control; returns validity. */
+export function checkField(el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement): boolean {
+  const f = el.closest(".field");
+  if (!f) return el.checkValidity();
+  const ok = el.checkValidity();
+  let m = f.querySelector<HTMLElement>(".err-msg");
+  if (!ok && !m) {
+    m = document.createElement("small");
+    m.className = "err-msg";
+    m.id = `err-${el.name || Math.random().toString(36).slice(2, 7)}-${Math.random().toString(36).slice(2, 6)}`;
+    m.setAttribute("aria-live", "polite");
+    f.append(m);
+    el.setAttribute("aria-describedby", m.id);
+  }
+  if (m) m.textContent = ok ? "" : errText(el);
+  f.classList.toggle("invalid", !ok);
+  f.classList.toggle("ok", ok && !!el.value && (el.required || !!el.getAttribute("pattern")));
+  el.setAttribute("aria-invalid", String(!ok));
+  return ok;
+}
+
 export function wireForm(form: HTMLFormElement, kind: Kind, extra: () => Record<string, unknown> = () => ({}), onDone?: (ref: string) => void) {
   form.noValidate = true;
+  type Ctl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+  // validate a field once the user leaves it, then live while they fix it
+  form.addEventListener("focusout", (e) => {
+    const el = e.target as Ctl;
+    if (el.matches?.("input:not([type=radio]):not([type=range]),select,textarea") && (el.value || el.closest(".field.invalid"))) checkField(el);
+  });
+  form.addEventListener("input", (e) => {
+    const el = e.target as Ctl;
+    if (el.closest?.(".field.invalid") || el.closest?.(".field.ok")) checkField(el);
+  });
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    qsa(".field.invalid", form).forEach((f) => f.classList.remove("invalid"));
-    const bad = qsa<HTMLInputElement>("input,select,textarea", form).filter((el) => !el.checkValidity());
+    const bad = qsa<HTMLInputElement>("input:not([type=radio]),select,textarea", form).filter((el) => !checkField(el));
     if (bad.length) {
-      bad.forEach((el) => el.closest(".field")?.classList.add("invalid"));
       bad[0].focus();
+      bad[0].scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
       toast("Please check the highlighted fields.", "err");
       return;
     }
@@ -86,6 +127,9 @@ export function wireForm(form: HTMLFormElement, kind: Kind, extra: () => Record<
       <p>Reference <b>${ref}</b>. ${saved ? "Our team will call you to confirm." : "We couldn't reach the server, so your request is saved on this device — tap WhatsApp to send it to us now."}</p>
       <a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(msg)}">Confirm on WhatsApp</a>
     </div>`;
+    const done = form.querySelector<HTMLElement>(".done");
+    if (done && !form.closest(".sheet")) done.scrollIntoView({ block: "center", behavior: "smooth" });
+    navigator.vibrate?.(18);
     toast(saved ? "Booked — we'll call to confirm." : "Saved on this device.");
     onDone?.(ref);
   });
@@ -95,13 +139,34 @@ export function wireForm(form: HTMLFormElement, kind: Kind, extra: () => Record<
 export function sheet(title: string, body: string): { el: HTMLElement; close: () => void } {
   const el = document.createElement("div");
   el.className = "sheet";
-  el.innerHTML = `<div class="sheet-panel" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-head"><h2>${esc(title)}</h2><button class="sheet-x" aria-label="Close">×</button></div><div class="sheet-body">${body}</div></div>`;
+  el.innerHTML = `<div class="sheet-panel" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-grab" aria-hidden="true"></div><div class="sheet-head"><h2>${esc(title)}</h2><button class="sheet-x" aria-label="Close">×</button></div><div class="sheet-body">${body}</div></div>`;
   const prev = document.activeElement as HTMLElement | null;
   const close = () => { el.classList.remove("open"); document.documentElement.classList.remove("no-scroll"); setTimeout(() => el.remove(), 260); prev?.focus(); };
   el.addEventListener("click", (e) => { if (e.target === el || (e.target as HTMLElement).closest(".sheet-x")) close(); });
   el.addEventListener("keydown", (e) => e.key === "Escape" && close());
   document.body.append(el);
+  swipeToClose(el.querySelector<HTMLElement>(".sheet-panel")!, close);
   document.documentElement.classList.add("no-scroll");
   requestAnimationFrame(() => { el.classList.add("open"); el.querySelector<HTMLElement>("input,select,button")?.focus(); });
   return { el, close };
+}
+
+/** Drag a bottom sheet down from its top area (or when scrolled to the top) to dismiss it. */
+export function swipeToClose(panel: HTMLElement, close: () => void) {
+  let y0 = 0, dy = 0, on = false;
+  panel.addEventListener("touchstart", (e) => {
+    on = panel.scrollTop <= 0 && !(e.target as HTMLElement).closest("input,select,textarea,.chip-row");
+    y0 = e.touches[0].clientY; dy = 0;
+  }, { passive: true });
+  panel.addEventListener("touchmove", (e) => {
+    if (!on) return;
+    dy = Math.max(0, e.touches[0].clientY - y0);
+    if (dy > 4) { panel.style.transition = "none"; panel.style.transform = `translateY(${dy}px)`; }
+  }, { passive: true });
+  panel.addEventListener("touchend", () => {
+    if (!on) return;
+    panel.style.transition = ""; panel.style.transform = "";
+    if (dy > 90) close();
+    on = false;
+  });
 }

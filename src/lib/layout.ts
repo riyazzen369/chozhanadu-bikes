@@ -11,6 +11,7 @@ const NAV = [
 ];
 
 const icon = {
+  phone: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" fill="currentColor"/></svg>`,
   heart: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.5 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.5 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
   user: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 20.5c1.4-3.7 4.4-5.5 8-5.5s6.6 1.8 8 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
   menu: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
@@ -44,30 +45,37 @@ export function mountLayout(opts: { overlay?: boolean; active?: string } = {}) {
     </div>`;
   document.body.prepend(header);
 
+  // full-screen menu sheet: always in the DOM (inert when closed) so it can animate both ways
   const drawer = document.createElement("div");
   drawer.id = "drawer";
   drawer.className = "drawer";
-  drawer.hidden = true;
+  drawer.inert = true;
   drawer.innerHTML = `<div class="drawer-panel" role="dialog" aria-modal="true" aria-label="Menu">
-      <button class="drawer-close" aria-label="Close menu">×</button>
-      <nav>${NAV.map(([h, t]) => `<a href="${h}">${t}</a>`).join("")}
-      <a href="wishlist.html">Wishlist</a><a href="about.html">About</a><a href="faq.html">FAQ</a><a href="login.html">Sign in</a></nav>
+      <div class="drawer-top"><a class="brand" href="./" aria-label="${esc(BRAND.name)} home">${brandMark()}</a><button class="drawer-close" aria-label="Close menu">×</button></div>
+      <nav>${NAV.map(([h, t], i) => `<a href="${h}" style="--i:${i}"${path === h ? ' aria-current="page"' : ""}>${t}<span aria-hidden="true">→</span></a>`).join("")}</nav>
+      <div class="drawer-more"><a href="wishlist.html">Wishlist</a><a href="about.html">About</a><a href="faq.html">FAQ</a><a href="login.html">Sign in</a></div>
       <div class="drawer-phones">${BRAND.phones.map((p) => `<a class="btn btn-ghost" href="${telHref(p)}">Call ${fmtPhone(p)}</a>`).join("")}</div>
       <a class="btn btn-wa" href="${waLink()}" target="_blank" rel="noopener">${icon.wa} Chat on WhatsApp</a>
     </div>`;
   document.body.append(drawer);
   const btn = header.querySelector<HTMLButtonElement>(".menu-btn")!;
   const open = (v: boolean) => {
-    drawer.hidden = !v;
+    drawer.classList.toggle("open", v);
+    drawer.inert = !v;
     btn.setAttribute("aria-expanded", String(v));
+    btn.setAttribute("aria-label", v ? "Close menu" : "Open menu");
     document.documentElement.classList.toggle("no-scroll", v);
-    if (v) drawer.querySelector<HTMLElement>("nav a")?.focus();
+    if (v) drawer.querySelector<HTMLElement>("nav a")?.focus({ preventScroll: true });
+    else btn.focus({ preventScroll: true });
   };
-  btn.addEventListener("click", () => open(true));
+  btn.addEventListener("click", () => open(!drawer.classList.contains("open")));
   drawer.addEventListener("click", (e) => {
-    if (e.target === drawer || (e.target as HTMLElement).closest(".drawer-close")) open(false);
+    const t = e.target as HTMLElement;
+    if (t === drawer || t.closest(".drawer-close")) open(false);
+    else if (t.closest("a")) { drawer.classList.remove("open"); document.documentElement.classList.remove("no-scroll"); }
   });
-  document.addEventListener("keydown", (e) => e.key === "Escape" && !drawer.hidden && open(false));
+  document.addEventListener("keydown", (e) => e.key === "Escape" && drawer.classList.contains("open") && open(false));
+  addEventListener("pageshow", () => drawer.classList.contains("open") && open(false));
 
   if (!opts.overlay) {
     const onScroll = () => header.classList.toggle("is-scrolled", scrollY > 8);
@@ -104,6 +112,19 @@ export function mountLayout(opts: { overlay?: boolean; active?: string } = {}) {
   fab.innerHTML = icon.wa;
   document.body.append(fab);
 
+  // thumb-reach action bar on phones (the bike page has its own contextual one)
+  const page = document.body.dataset.page;
+  if (!["bike", "admin"].includes(page ?? "")) {
+    const bar = document.createElement("nav");
+    bar.className = "m-bar";
+    bar.setAttribute("aria-label", "Quick actions");
+    const main = page === "buy" ? `<a class="btn btn-primary" href="sell.html">Sell your bike</a>` : `<a class="btn btn-primary" href="buy.html">Browse bikes</a>`;
+    bar.innerHTML = `<a class="btn btn-ghost" href="${telHref(BRAND.phones[0])}" aria-label="Call ${esc(BRAND.name)}">${icon.phone}<span>Call</span></a><a class="btn btn-wa" href="${waLink()}" target="_blank" rel="noopener" aria-label="WhatsApp ${esc(BRAND.name)}">${icon.wa}<span>WhatsApp</span></a>${main}`;
+    document.body.append(bar);
+    document.body.classList.add("has-mbar");
+  }
+  reveal();
+
   if (BRAND.demo && !opts.overlay) {
     const rib = document.createElement("div");
     rib.className = "demo-ribbon";
@@ -139,4 +160,28 @@ export function toast(msg: string, kind: "ok" | "err" = "ok") {
   t.classList.add("show");
   clearTimeout(toastT);
   toastT = window.setTimeout(() => t!.classList.remove("show"), 3800);
+}
+
+/** Fade/rise content in as it scrolls into view. Things already on screen are left alone (no LCP delay). */
+const RV = ".section-head, .panel, .card, .svc, .faq details, .foot-grid > div, .page-hero + .wrap > .note";
+function reveal() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add("in");
+    io.unobserve(e.target);
+  }), { rootMargin: "0px 0px -6% 0px" });
+  const scan = (root: ParentNode) => {
+    let k = 0;
+    root.querySelectorAll<HTMLElement>(RV).forEach((el) => {
+      if (el.dataset.rv) return;
+      el.dataset.rv = "1";
+      if (el.getBoundingClientRect().top < innerHeight) return;
+      el.classList.add("rv");
+      el.style.setProperty("--d", `${(k++ % 3) * 70}ms`);
+      io.observe(el);
+    });
+  };
+  scan(document);
+  new MutationObserver((ms) => { if (ms.some((m) => m.addedNodes.length)) scan(document); }).observe(document.getElementById("main") ?? document.body, { childList: true, subtree: true });
 }

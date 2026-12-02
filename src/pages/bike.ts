@@ -24,9 +24,10 @@ getBike(id).then(async (b) => {
   const wa = waLink(`Hi ${BRAND.name}, I'm interested in the ${t} (${location.href}). Is it available?`);
   main.innerHTML = `<section class="wrap detail">
     <div>
-      <nav class="muted" style="font-size:.88rem;margin-bottom:10px"><a href="buy.html">Buy</a> / ${esc(b.brand)}</nav>
+      <nav class="crumbs muted" aria-label="Breadcrumb"><a href="buy.html">← All bikes</a><span aria-hidden="true">/</span><span>${esc(b.brand)}</span></nav>
       <div class="gallery">
         <div class="gallery-track" tabindex="0" aria-label="Photos of ${esc(t)}">${b.images.map((im, i) => `<img src="${img(im, 1080)}" srcset="${img(im, 600)} 600w, ${img(im, 1080)} 1080w" sizes="(min-width: 960px) 58vw, 100vw" width="1080" height="1080" alt="${esc(t)} photo ${i + 1}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">`).join("")}</div>
+        <span class="gallery-count" aria-hidden="true"><b>1</b> / ${b.images.length}</span>
         <div class="gallery-dots">${b.images.map((_, i) => `<button aria-label="Photo ${i + 1}" aria-current="${i === 0}"></button>`).join("")}</div>
         <div class="thumbs">${b.images.map((im, i) => `<button aria-label="Show photo ${i + 1}" aria-current="${i === 0}"><img src="${img(im, 600)}" alt="" loading="lazy"></button>`).join("")}</div>
       </div>
@@ -61,26 +62,39 @@ getBike(id).then(async (b) => {
     </div>
   </section>
   <section class="wrap section"><h2>More bikes</h2><div class="grid" id="more"></div></section>
-  <div class="sticky-cta"><a class="btn btn-primary btn-sm" href="${telHref(BRAND.phones[0])}">Call</a><a class="btn btn-wa btn-sm" href="${wa}" target="_blank" rel="noopener">WhatsApp</a><button class="btn btn-chrome btn-sm" data-open="visit">Book visit</button></div>`;
+  <div class="sticky-cta"><a class="btn btn-ghost btn-sm" href="${telHref(BRAND.phones[0])}">${icon.phone}<span>Call</span></a><a class="btn btn-wa btn-sm" href="${wa}" target="_blank" rel="noopener">${icon.wa}<span>WhatsApp</span></a><button class="btn btn-chrome btn-sm" data-open="visit">Book visit</button></div>`;
 
   // gallery
   const track = qs(".gallery-track");
   const dots = qsa<HTMLButtonElement>(".gallery-dots button");
   const thumbs = qsa<HTMLButtonElement>(".thumbs button");
-  const go = (i: number) => track.scrollTo({ left: i * track.clientWidth, behavior: "smooth" });
+  const go = (i: number) => track.scrollTo({ left: i * track.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   [...dots, ...thumbs].forEach((d, i) => d.addEventListener("click", () => go(i % b.images.length)));
+  const count = qs(".gallery-count b");
+  let cur = 0, raf = 0;
   track.addEventListener("scroll", () => {
-    const i = Math.round(track.scrollLeft / track.clientWidth);
-    dots.forEach((d, j) => d.setAttribute("aria-current", String(i === j)));
-    thumbs.forEach((d, j) => d.setAttribute("aria-current", String(i === j)));
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      const i = Math.round(track.scrollLeft / track.clientWidth);
+      if (i === cur) return;
+      cur = i;
+      count.textContent = String(i + 1);
+      dots.forEach((d, j) => d.setAttribute("aria-current", String(i === j)));
+      thumbs.forEach((d, j) => d.setAttribute("aria-current", String(i === j)));
+    });
   }, { passive: true });
+  track.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") go(Math.min(cur + 1, b.images.length - 1));
+    if (e.key === "ArrowLeft") go(Math.max(cur - 1, 0));
+  });
 
   wireForm(qs<HTMLFormElement>("#enq"), "enquiry", () => ({ bike_id: b.id, bike: t }));
   wireEmi("emi");
   qsa("[data-open]").forEach((btn) => btn.addEventListener("click", () => {
     const kind = btn.dataset.open === "visit" ? "test_ride" : "finance";
     const title = kind === "test_ride" ? "Book a visit / test ride" : "Ask price & down payment";
-    const { el } = sheet(title, `<p class="muted">${esc(t)}</p><form data-slot="slot">${contactFields()}${kind === "test_ride" ? slotPicker() : `<label class="field"><span>Down payment you have in mind (optional)</span><input name="down_payment" inputmode="numeric" maxlength="12"></label>`}<p class="muted" style="font-size:.85rem">We'll call you to confirm${kind === "test_ride" ? " the time" : ""}. Bring your driving licence for a test ride.</p><button class="btn btn-primary btn-block" type="submit">${kind === "test_ride" ? "Request visit" : "Request call back"}</button></form>`);
+    const { el } = sheet(title, `<p class="muted">${esc(t)}</p><form data-slot="slot">${contactFields()}${kind === "test_ride" ? slotPicker() : `<label class="field"><span>Down payment you have in mind (optional)</span><input name="down_payment" type="text" inputmode="numeric" pattern="[0-9,₹ ]*" enterkeyhint="done" placeholder="e.g. 30,000" maxlength="12"></label>`}<p class="muted" style="font-size:.85rem">We'll call you to confirm${kind === "test_ride" ? " the time" : ""}. Bring your driving licence for a test ride.</p><button class="btn btn-primary btn-block" type="submit">${kind === "test_ride" ? "Request visit" : "Request call back"}</button></form>`);
     wireForm(el.querySelector("form")!, kind, () => ({ bike_id: b.id, bike: t }));
   }));
   const wt = qs<HTMLButtonElement>(".wish-toggle");
@@ -92,4 +106,5 @@ getBike(id).then(async (b) => {
   const { bikes } = await getBikes();
   qs("#more").innerHTML = bikes.filter((x) => x.id !== b.id).sort((x, y) => (y.brand === b.brand ? 1 : 0) - (x.brand === b.brand ? 1 : 0)).slice(0, 3).map((x) => card(x)).join("");
   if (location.hash === "#enquire") qs("#enquire").scrollIntoView();
+  else if (b.images.length > 1) track.setAttribute("aria-roledescription", "carousel");
 });

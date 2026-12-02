@@ -15,7 +15,7 @@ ${BRAND.services.map((s) => `<article class="panel svc" id="${s.id}">
     ${s.id === "service" ? `<label class="field"><span>Bike (brand & model)</span><input name="bike" required maxlength="60"></label><label class="field"><span>What do you need?</span><select name="service_type"><option>General service</option><option>Repair / issue</option><option>Pre-ride check</option><option>Other</option></select></label>${slotPicker()}` : ""}
     ${s.id === "exchange" ? `<label class="field"><span>Your current bike (brand, model, year)</span><input name="current_bike" required maxlength="80"></label><label class="field"><span>Bike you're interested in (optional)</span><input name="wanted_bike" maxlength="80"></label>` : ""}
     ${s.id === "rto" || s.id === "insurance" ? `<label class="field"><span>Bike & registration (optional)</span><input name="bike" maxlength="60"></label>` : ""}
-    ${s.id === "finance" ? `<label class="field"><span>Bike you're interested in</span><input name="bike" maxlength="80"></label><label class="field"><span>Down payment you have in mind (optional)</span><input name="down_payment" inputmode="numeric" maxlength="12"></label>` : ""}
+    ${s.id === "finance" ? `<label class="field"><span>Bike you're interested in</span><input name="bike" maxlength="80"></label><label class="field"><span>Down payment you have in mind (optional)</span><input name="down_payment" type="text" inputmode="numeric" pattern="[0-9,₹ ]*" enterkeyhint="done" placeholder="e.g. 30,000" maxlength="12"></label>` : ""}
     ${contactFields()}
     <button class="btn ${s.id === "service" ? "btn-primary" : "btn-ghost"} btn-block" type="submit">${s.id === "service" ? "Book service" : "Request a call back"}</button>
   </form>

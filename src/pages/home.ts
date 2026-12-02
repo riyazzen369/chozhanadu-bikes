@@ -247,8 +247,8 @@ async function initMotion() {
   ScrollTrigger.create({
     trigger: ".film",
     start: "bottom bottom-=2",
-    onEnter: () => header?.classList.add("is-solid"),
-    onLeaveBack: () => header?.classList.remove("is-solid"),
+    onEnter: () => { header?.classList.add("is-solid"); document.body.classList.add("film-done"); },
+    onLeaveBack: () => { header?.classList.remove("is-solid"); document.body.classList.remove("film-done"); },
   });
 }
 
@@ -265,6 +265,7 @@ addEventListener("resize", () => {
 });
 if (reduced) {
   document.documentElement.classList.add("reduced");
+  document.body.classList.add("film-done");
   loadFrames().then(() => { current = count - 1; draw(current); });
   capAt(1);
   caps.intro.style.opacity = "0";

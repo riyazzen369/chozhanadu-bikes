@@ -26,8 +26,8 @@ async function render() {
   main.innerHTML = `<section class="wrap page-hero" style="max-width:560px"><span class="eyebrow">Account</span><h1>Sign in</h1><p>Save bikes to your wishlist on any device.</p>
     <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-m="in">Sign in</button><button role="tab" aria-selected="false" data-m="up">Create account</button></div>
     <form class="panel" id="auth">
-      <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" required></label>
-      <label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required minlength="8"></label>
+      <label class="field"><span>Email</span><input name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="next" required></label>
+      <label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" enterkeyhint="go" required minlength="8"></label>
       <button class="btn btn-primary btn-block" type="submit" id="go">Sign in</button>
       <button class="btn btn-ghost btn-block" type="button" id="magic" style="margin-top:10px">Email me a sign-in link instead</button>
     </form></section>`;

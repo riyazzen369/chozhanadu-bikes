@@ -11,6 +11,7 @@ export default defineConfig({
     { name: "android-360", use: { ...android, viewport: { width: 360, height: 800 }, screen: { width: 360, height: 800 } } },
     { name: "android-390", use: { ...android, viewport: { width: 390, height: 844 }, screen: { width: 390, height: 844 } } },
     { name: "android-412", use: { ...android, viewport: { width: 412, height: 915 }, screen: { width: 412, height: 915 } } },
+    { name: "android-landscape", use: { ...android, viewport: { width: 915, height: 412 }, screen: { width: 915, height: 412 } } },
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
   ],
 });

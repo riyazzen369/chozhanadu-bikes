@@ -37,7 +37,6 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <link rel="icon" type="image/png" href="./favicon-64.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 ${["home", "buy", "bike", "wishlist", "sell", "service", "finance", "login", "admin"].includes(entry) ? '<link rel="preconnect" href="https://yswtqtranjfpkpxmioyq.supabase.co" crossorigin>' : ""}
-${entry === "home" ? '<link rel="preload" as="fetch" crossorigin type="image/avif" fetchpriority="high" href="./film/p/000.avif" media="(max-aspect-ratio: 1/1)">\n<link rel="preload" as="fetch" crossorigin type="image/avif" fetchpriority="high" href="./film/l/000.avif" media="(min-aspect-ratio: 1/1)">' : ""}
 </head>
 <body data-page="${entry}">
 <a class="skip" href="#main">Skip to content</a>

@@ -45,56 +45,87 @@ test("no prices shown, both phones present", async ({ page }) => {
   expect(tels).toContain("tel:+919003868484");
 });
 
-test("home film scrubs frames with scroll", async ({ page, isMobile }) => {
+/** One real gesture: a touch swipe up on phones (CDP touch events), one wheel notch on desktop. */
+async function gesture(page: Page, isMobile: boolean) {
+  const vp = page.viewportSize()!;
+  if (isMobile) {
+    const cdp = await page.context().newCDPSession(page);
+    const x = vp.width / 2, y0 = vp.height * 0.75;
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: y0 }] });
+    for (let k = 1; k <= 6; k++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y0 - k * 40 }] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  } else {
+    await page.mouse.move(vp.width / 2, vp.height / 2);
+    await page.mouse.wheel(0, 120);
+  }
+}
+
+test("one swipe plays the whole film, then lands on 'What do you need?'", async ({ page, isMobile }) => {
   await page.goto("index.html");
   const canvas = page.locator(".film-canvas");
   await expect(canvas).toHaveAttribute("data-frame", "0");
-  await page.waitForTimeout(1200);
-  const filmH = await page.locator(".film").evaluate((e) => e.getBoundingClientRect().height);
-  const frame = async () => Number(await canvas.getAttribute("data-frame"));
-  const scrollBy = async (dy: number) => {
-    if (isMobile) await page.evaluate((d) => window.scrollBy(0, d), dy);
-    else await page.mouse.wheel(0, dy);
-  };
-  for (let y = 0; y < filmH * 0.5; y += 400) { await scrollBy(400); await page.waitForTimeout(60); }
-  await expect.poll(frame, { timeout: 8000 }).toBeGreaterThan(20);
-  for (let y = 0; y < filmH * 0.4; y += 400) { await scrollBy(400); await page.waitForTimeout(60); }
-  await page.waitForTimeout(1500); // let smooth scrolling settle
-  // land on the very end of the pinned film (last frame, stage still pinned)
-  const delta = await page.evaluate(() => { const f = document.querySelector(".film") as HTMLElement; return f.offsetTop + f.offsetHeight - innerHeight - 4 - scrollY; });
-  await scrollBy(delta);
-  await page.waitForTimeout(1500);
-  await expect.poll(frame, { timeout: 8000 }).toBeGreaterThan(65);
-  await expect(page.locator('[data-cap="end"]')).toHaveClass(/live/);
-  // the bike's safe box is fully on screen, centred, and below the header
+  await page.waitForTimeout(800);
+  const m = await page.evaluate(() => fetch("film/manifest.json").then((r) => r.json()));
   const vp = page.viewportSize()!;
-  // Chromium decodes AVIF, so the lighter AVIF frames are the ones served
-  expect(await canvas.getAttribute("data-fmt")).toBe("avif");
-  const [x0, y0, x1, y1] = (await canvas.getAttribute("data-safe"))!.split(",").map(Number);
-  const headBottom = await page.locator(".site-header").evaluate((e) => e.getBoundingClientRect().bottom);
+  await gesture(page, isMobile);
+  await expect(page.locator(".film")).toHaveAttribute("data-state", "playing");
+  // scrolling is locked while it plays
+  expect(await page.evaluate(() => document.documentElement.classList.contains("film-lock"))).toBe(true);
+  // it passes through the middle and reaches the RC 200 finale on its own (no further input)
+  await expect.poll(async () => Number(await canvas.getAttribute("data-frame")), { timeout: 4000 }).toBeGreaterThan(m.count * 0.4);
+  // snapshot the finale in-page the moment it lands (the page moves on by itself shortly after)
+  const fin = await page.waitForFunction((last) => {
+    const c = document.querySelector<HTMLCanvasElement>(".film-canvas")!;
+    if (Number(c.dataset.frame) !== last) return null;
+    const end = document.querySelector('[data-cap="end"]')!;
+    return { safe: c.dataset.safe!, fmt: c.dataset.fmt, live: end.classList.contains("live"), h2: end.querySelector("h2")!.getBoundingClientRect().top, head: document.querySelector(".site-header")!.getBoundingClientRect().bottom, sy: scrollY };
+  }, m.count - 1, { timeout: 9000, polling: "raf" }).then((h) => h.jsonValue());
+  expect(fin.sy).toBeLessThan(4); // finale shown in place, before moving on
+  expect(fin.fmt).toBe("avif");
+  const [x0, y0, x1, y1] = fin.safe.split(",").map(Number);
   expect(x0).toBeGreaterThanOrEqual(0);
   expect(x1).toBeLessThanOrEqual(vp.width);
   expect(y1).toBeLessThanOrEqual(vp.height);
-  expect(y0).toBeGreaterThan(headBottom);
+  expect(y0).toBeGreaterThan(fin.head);
   expect(Math.abs((x0 + x1) / 2 - vp.width / 2)).toBeLessThan(vp.width * 0.03);
-  // the thumb bar stays out of the way while the film is pinned (never covers the bike)
-  if (vp.width < 960) expect((await page.locator(".m-bar").boundingBox())!.y).toBeGreaterThanOrEqual(vp.height - 1);
-  // end headline sits clearly below the nav
-  const h2 = await page.locator('[data-cap="end"] h2').boundingBox();
-  expect(h2!.y).toBeGreaterThanOrEqual(headBottom + 8);
-  // scrolling past the film: header turns solid so the headline never shows through it
-  await scrollBy(300);
+  await expect(page.locator('[data-cap="end"]')).toHaveClass(/live/);
+  expect(fin.h2).toBeGreaterThanOrEqual(fin.head + 8);
+  // then it glides straight into "What do you need?" and unlocks
+  await expect.poll(async () => page.locator("#after-film").evaluate((e) => Math.round(e.getBoundingClientRect().top)), { timeout: 6000 }).toBeLessThanOrEqual(2);
+  expect(await page.locator("#after-film").evaluate((e) => e.getBoundingClientRect().top)).toBeGreaterThanOrEqual(-2);
+  await expect(page.locator("#after-film .eyebrow")).toHaveText("What do you need?");
+  await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains("film-lock"))).toBe(false);
   await expect(page.locator(".site-header")).toHaveClass(/is-solid/);
   if (vp.width < 960) await expect.poll(async () => (await page.locator(".m-bar").boundingBox())!.y + 70, { timeout: 3000 }).toBeLessThanOrEqual(vp.height + 1);
+  // the showroom section follows
+  await expect(page.locator("#featured .card").first()).toBeAttached();
+  // back to the very top resets the film so it can replay
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.mouse.wheel(0, -2000);
+  await expect.poll(() => page.locator(".film").getAttribute("data-state"), { timeout: 5000 }).toBe("idle");
+  await expect(canvas).toHaveAttribute("data-frame", "0");
+});
+
+test("reduced motion: no autoplay, finale shown, page scrolls normally", async ({ browser }) => {
+  const ctx = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  await page.goto("index.html");
+  await expect(page.locator(".film")).toHaveAttribute("data-state", "done");
+  await expect.poll(async () => Number(await page.locator(".film-canvas").getAttribute("data-frame"))).toBeGreaterThan(80);
+  await page.evaluate(() => window.scrollTo(0, 600));
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(500);
+  await ctx.close();
 });
 
 test("film frames fit every bike inside the safe box", async ({ page }) => {
   await page.goto("index.html");
   const m = await page.evaluate(() => fetch("film/manifest.json").then((r) => r.json()));
-  expect(m.count).toBe(75);
+  expect(m.count).toBe(96);
   expect(m.safe.p.x1 - m.safe.p.x0).toBeLessThanOrEqual(0.8);
   expect(m.formats).toEqual(["avif", "webp"]);
-  expect(m.shots.length).toBeGreaterThanOrEqual(6);
+  expect(m.shots.length).toBeGreaterThanOrEqual(9);
+  expect(m.ph.w).toBe(1080);
+  expect(m.lh.w).toBe(1920);
 });
 
 test("buy filters and URL state", async ({ page }) => {

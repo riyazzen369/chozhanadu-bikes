@@ -1,5 +1,5 @@
 import type { Bike } from "./types";
-import { bikeTitle, img } from "./data";
+import { bikeTitle, pic } from "./data";
 import { esc, kms, lakhs, ownerLabel } from "./format";
 import { BRAND, telHref } from "../config";
 import { has, toggle } from "./wishlist";
@@ -13,7 +13,7 @@ export function card(b: Bike, eager = false): string {
   return `<article class="card${b.status !== "available" ? " is-" + b.status : ""}">
     <a class="card-link" href="bike.html?id=${encodeURIComponent(b.id)}">
       <div class="card-img">
-        ${base ? `<img src="${img(base, 600)}" srcset="${img(base, 600)} 600w, ${img(base, 1080)} 1080w" sizes="(min-width: 1100px) 340px, (min-width: 700px) 45vw, 92vw" width="600" height="600" alt="" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">` : ""}
+        ${base ? pic(base, "(min-width: 1100px) 340px, (min-width: 700px) 45vw, 92vw", `width="600" height="600" alt="" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"`, 1600) : ""}
         ${b.status !== "available" ? `<span class="tag tag-status">${esc(b.status)}</span>` : ""}
         ${b.is_demo ? `<span class="tag tag-demo">Sample</span>` : ""}
       </div>

@@ -38,4 +38,14 @@ export async function getBike(id: string): Promise<Bike | undefined> {
 }
 
 export const bikeTitle = (b: Bike) => `${b.year} ${b.brand} ${b.model}`;
-export const img = (base: string, w: 600 | 1080) => (/^https?:|\.(webp|jpe?g|png|avif)$/i.test(base) ? base : `${base}-${w}.webp`);
+/** Responsive widths shipped for every site photo (Real-ESRGAN x2 masters, AVIF + WebP). */
+export const WIDTHS = [600, 1080, 1600, 2160] as const;
+const isFile = (base: string) => /^https?:|\.(webp|jpe?g|png|avif)$/i.test(base);
+/** <picture> with AVIF + WebP srcsets for a site photo base path; plain <img> for external URLs. */
+export function pic(base: string, sizes: string, attrs: string, maxW: 1080 | 1600 | 2160 = 2160): string {
+  if (isFile(base)) return `<img src="${base}" ${attrs}>`;
+  const ws = WIDTHS.filter((w) => w <= maxW);
+  const set = (ext: string) => ws.map((w) => `${base}-${w}.${ext} ${w}w`).join(", ");
+  return `<picture><source type="image/avif" srcset="${set("avif")}" sizes="${sizes}"><img src="${base}-1080.webp" srcset="${set("webp")}" sizes="${sizes}" ${attrs}></picture>`;
+}
+export const img = (base: string, w: 600 | 1080 | 1600 | 2160) => (isFile(base) ? base : `${base}-${w}.webp`);

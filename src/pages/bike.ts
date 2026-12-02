@@ -2,7 +2,7 @@ import "../styles/base.css";
 import "../styles/pages.css";
 import { BRAND, telHref, fmtPhone } from "../config";
 import { mountLayout, waLink, icon } from "../lib/layout";
-import { getBike, getBikes, bikeTitle, img } from "../lib/data";
+import { getBike, getBikes, bikeTitle, img, pic } from "../lib/data";
 import { card, wireWish, kmLabel, priceLabel } from "../lib/card";
 import { esc, ownerLabel, qs, qsa } from "../lib/format";
 import { contactFields, slotPicker, wireForm, sheet } from "../lib/forms";
@@ -26,7 +26,7 @@ getBike(id).then(async (b) => {
     <div>
       <nav class="crumbs muted" aria-label="Breadcrumb"><a href="buy.html">← All bikes</a><span aria-hidden="true">/</span><span>${esc(b.brand)}</span></nav>
       <div class="gallery">
-        <div class="gallery-track" tabindex="0" aria-label="Photos of ${esc(t)}">${b.images.map((im, i) => `<img src="${img(im, 1080)}" srcset="${img(im, 600)} 600w, ${img(im, 1080)} 1080w" sizes="(min-width: 960px) 58vw, 100vw" width="1080" height="1080" alt="${esc(t)} photo ${i + 1}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">`).join("")}</div>
+        <div class="gallery-track" tabindex="0" aria-label="Photos of ${esc(t)}">${b.images.map((im, i) => pic(im, "(min-width: 960px) 58vw, 100vw", `width="1080" height="1080" alt="${esc(t)} photo ${i + 1}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async"`)).join("")}</div>
         <span class="gallery-count" aria-hidden="true"><b>1</b> / ${b.images.length}</span>
         <div class="gallery-dots">${b.images.map((_, i) => `<button aria-label="Photo ${i + 1}" aria-current="${i === 0}"></button>`).join("")}</div>
         <div class="thumbs">${b.images.map((im, i) => `<button aria-label="Show photo ${i + 1}" aria-current="${i === 0}"><img src="${img(im, 600)}" alt="" loading="lazy"></button>`).join("")}</div>

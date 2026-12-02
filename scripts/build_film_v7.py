@@ -18,8 +18,8 @@ FILM = os.path.join(ROOT, 'public', 'film')
 IMG = os.path.join(ROOT, 'public', 'images', 'bikes')
 FS = os.path.join(ROOT, 'film-src')
 FPS = 60
-CRF = int(os.environ.get('CRF', '22'))
-XF = 0.42          # dissolve length between shots (s)
+CRF = int(os.environ.get('CRF', '25'))
+XF = 0.55          # dissolve length between shots (s)
 FFMPEG = shutil.which('ffmpeg')
 if not FFMPEG:
     import imageio_ffmpeg
@@ -36,20 +36,22 @@ H1, H2, H3 = [os.path.join(IMG, f're-himalayan-411-2021-{i}-2160.webp') for i in
 SRC = {
     'hero': H1, 'adv1': H3, 'adv2': H2,
     's3': os.path.join(FS, 'film', 'src', 's3.jpg'), 's4': os.path.join(FS, 'film', 'src', 's4.jpg'),
-    's5': os.path.join(FS, 'film', 'src', 's5.jpg'),
+    'i2': os.path.join(IMG, 're-interceptor-650-2022-2-2160.webp'), 'i3': os.path.join(IMG, 're-interceptor-650-2022-3-2160.webp'),
     'r15': os.path.join(FS, 'v2', 'src', 'D_r15.jpg'), 'mt15': os.path.join(FS, 'v2', 'src', 'B_mt15.jpg'),
     'finp': os.path.join(FS, 'film', 'src', 's6_studio_v3_p.png'), 'finl': os.path.join(FS, 'film', 'src', 's6_studio_v3_l.png'),
 }
 # shot: source, duration (s), zoom z0->z1 (1 = cover), focal point (fraction of photo) f0->f1
 SHOTS = [
-    dict(k='hero', src='hero', d=1.5, z=(1.00, 1.30), f=((0.50, 0.62), (0.50, 0.56)), fade=0.7),
-    dict(k='adv1', src='adv1', d=1.25, z=(1.25, 1.55), f=((0.46, 0.30), (0.56, 0.60))),   # ADV zoom 1: tank/headlamp tilting down to the front wheel
-    dict(k='adv2', src='adv2', d=1.25, z=(1.10, 1.42), f=((0.52, 0.52), (0.64, 0.52))),   # ADV zoom 2: exhaust to the HIMALAYAN side panel
-    dict(k='s3', src='s3', d=0.95, z=(1.00, 1.20), f=((0.45, 0.50), (0.50, 0.55))),
-    dict(k='s4', src='s4', d=0.95, z=(1.00, 1.20), f=((0.56, 0.55), (0.50, 0.55))),
-    dict(k='s5', src='s5', d=0.95, z=(1.00, 1.20), f=((0.55, 0.60), (0.58, 0.68))),
-    dict(k='r15', src='r15', d=0.95, z=(1.45, 1.70), f=((0.62, 0.80), (0.66, 0.82))),
-    dict(k='mt15', src='mt15', d=0.95, z=(1.42, 1.65), f=((0.50, 0.78), (0.56, 0.80))),
+    # rot = small camera roll (degrees) for an organic, hand-guided feel; every move keeps travelling through the dissolve
+    dict(k='hero', src='hero', d=1.5, z=(1.00, 1.32), f=((0.50, 0.64), (0.50, 0.55)), rot=(0.0, 0.0), fade=0.7),
+    dict(k='adv1', src='adv1', d=1.25, z=(1.22, 1.58), f=((0.44, 0.28), (0.58, 0.64)), rot=(-0.6, 0.4)),   # ADV zoom 1: tilt from tank/headlamp down to the front wheel
+    dict(k='adv2', src='adv2', d=1.25, z=(1.08, 1.45), f=((0.50, 0.56), (0.66, 0.50)), rot=(0.5, -0.3)),   # ADV zoom 2: exhaust sweeping to the HIMALAYAN panel
+    dict(k='i2', src='i2', d=1.0, z=(1.12, 1.40), f=((0.50, 0.62), (0.54, 0.72)), rot=(0.4, -0.4)),         # Interceptor low front three-quarter, push to the wheel
+    dict(k='s3', src='s3', d=0.95, z=(1.00, 1.20), f=((0.45, 0.50), (0.52, 0.56)), rot=(0.0, 0.0)),
+    dict(k='s4', src='s4', d=0.95, z=(1.00, 1.20), f=((0.58, 0.55), (0.48, 0.55)), rot=(0.0, 0.0)),
+    dict(k='i3', src='i3', d=1.0, z=(1.05, 1.34), f=((0.44, 0.40), (0.52, 0.62)), rot=(-0.4, 0.5)),         # Interceptor tail, shock and silencer
+    dict(k='r15', src='r15', d=0.95, z=(1.45, 1.70), f=((0.62, 0.80), (0.67, 0.82)), rot=(0.0, 0.0)),
+    dict(k='mt15', src='mt15', d=0.95, z=(1.42, 1.65), f=((0.50, 0.78), (0.57, 0.80)), rot=(0.0, 0.0)),
     dict(k='fin', src='fin', d=2.1, z=None, f=None),
 ]
 t = 0.0
@@ -72,11 +74,19 @@ def smooth(x):
     return x * x * (3 - 2 * x)
 
 
-def move(x):  # camera ease: mostly linear with soft ends, so motion never stalls
-    return 0.55 * x + 0.45 * smooth(x)
+def move(x):  # camera ease: nearly linear so the move keeps its speed through the dissolve ("move flow")
+    return 0.75 * x + 0.25 * smooth(x)
 
 
-def view(im, z, fx, fy, W, H):
+def push(sh, u):
+    """Push-through: the incoming shot settles in from slightly closer; the outgoing one keeps pushing as it dissolves away."""
+    tt = u * sh['d']
+    zin = 1 + 0.07 * (1 - smooth(tt / XF)) if sh is not SHOTS[0] else 1.0
+    zout = 1 + 0.05 * smooth((tt - (sh['d'] - XF)) / XF) if sh is not SHOTS[-1] else 1.0
+    return zin * zout
+
+
+def view(im, z, fx, fy, W, H, rot=0.0):
     h, w = im.shape[:2]
     ta = W / H
     ch = h if w / h > ta else w / ta
@@ -86,6 +96,9 @@ def view(im, z, fx, fy, W, H):
     cy = min(max(cy, ch / 2), h - ch / 2) if ch <= h else h / 2
     s = W / cw
     M = np.array([[s, 0, W / 2 - cx * s], [0, s, H / 2 - cy * s]], np.float32)
+    if rot:
+        R = cv2.getRotationMatrix2D((W / 2, H / 2), rot, 1.0 + abs(rot) * 0.02)   # tiny extra scale keeps the corners filled
+        M = (np.vstack([R, [0, 0, 1]]) @ np.vstack([M, [0, 0, 1]]))[:2].astype(np.float32)
     return cv2.warpAffine(im, M, (W, H), flags=cv2.INTER_AREA if s < 0.8 else cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REPLICATE)
 
 
@@ -125,9 +138,11 @@ def shot_img(sh, u, W, H):
     im = load(sh['src'])
     e = move(u)
     z = sh['z'][0] + (sh['z'][1] - sh['z'][0]) * e
+    z *= push(sh, u)
     fx = sh['f'][0][0] + (sh['f'][1][0] - sh['f'][0][0]) * e
     fy = sh['f'][0][1] + (sh['f'][1][1] - sh['f'][0][1]) * e
-    out = sharpen(view(im, z, fx, fy, W, H), 0.30)
+    rot = sh['rot'][0] + (sh['rot'][1] - sh['rot'][0]) * e
+    out = sharpen(view(im, z, fx, fy, W, H, rot), 0.30)
     if sh.get('fade'):   # natural fade-up from black at the very start
         out = out * smooth(u * sh['d'] / sh['fade'])
     return out
@@ -165,12 +180,20 @@ def encode(W, H, name):
     out = os.path.join(FILM, name)
     cmd = [FFMPEG, '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
            '-c:v', 'libx264', '-preset', 'slow', '-crf', str(CRF), '-profile:v', 'high', '-level', '4.2', '-pix_fmt', 'yuv420p',
-           '-tune', 'film', '-movflags', '+faststart', '-an', out]
+           '-tune', 'film', '-g', '60', '-maxrate', '6M', '-bufsize', '9M', '-movflags', '+faststart', '-an', out]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     for f in range(N):
         p.stdin.write(render(f, W, H).tobytes())
     p.stdin.close(); p.wait()
     print(name, os.path.getsize(out) // 1024, 'KB', N, 'frames', round(TOTAL, 2), 's')
+
+
+def lite(src, out, scale):
+    """720p / 30 fps H.264 for weaker phones and slow networks (small enough to buffer in a second or two)."""
+    dst = os.path.join(FILM, out)
+    subprocess.check_call([FFMPEG, '-y', '-loglevel', 'error', '-i', os.path.join(FILM, src), '-vf', f'scale={scale},fps=30', '-c:v', 'libx264', '-preset', 'slow',
+                           '-crf', '27', '-profile:v', 'main', '-level', '4.0', '-pix_fmt', 'yuv420p', '-tune', 'film', '-g', '30', '-movflags', '+faststart', '-an', dst])
+    print(out, os.path.getsize(dst) // 1024, 'KB')
 
 
 def webm(src, out, scale):
@@ -198,13 +221,16 @@ def stills():
 
 if __name__ == '__main__':
     only = sys.argv[1] if len(sys.argv) > 1 else 'all'
-    if only == 'preview':   # write a few frames to look at
+    if only == 'preview':   # write each shot's first and last framing to look at
         out = sys.argv[2]
-        for k, fr in enumerate(np.linspace(0, N - 1, 12).astype(int)):
-            cv2.imwrite(os.path.join(out, f'p_{k:02d}.jpg'), render(int(fr), 540, 960))
+        for i, sh in enumerate(SHOTS[:-1]):
+            for j, u in enumerate((0.0, 1.0)):
+                cv2.imwrite(os.path.join(out, f's{i:02d}_{j}.jpg'), finish(shot_img(sh, u, 540, 960), 540, 960))
         sys.exit()
     encode(1080, 1920, 'film-p.mp4')
     encode(1920, 1080, 'film-l.mp4')
+    lite('film-p.mp4', 'film-p-lite.mp4', '720:1280')
+    lite('film-l.mp4', 'film-l-lite.mp4', '1280:720')
     webm('film-p.mp4', 'film-p.webm', '720:1280')
     webm('film-l.mp4', 'film-l.webm', '1280:720')
     stills()

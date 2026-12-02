@@ -156,13 +156,17 @@ async function loadFinale(my: number, url: string) {
   } catch { /* the video's own last frame stays */ }
 }
 /** H.264 MP4 wherever it plays (hardware decode); WebM only where the browser has no H.264. */
+const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+// weaker phones / slow networks get the 720p 30 fps cut (1.5-2 MB): it buffers in a second or two and always decodes smoothly
+const lite = lowNet || /(^|-)3g/.test(nav.connection?.effectiveType ?? "") || (mem !== undefined && mem <= 3) || (navigator.hardwareConcurrency || 8) <= 4;
 function pickSource(): { src: string; fmt: string } | null {
-  if (video.canPlayType('video/mp4; codecs="avc1.640028"')) return { src: `film/film-${kind}.mp4`, fmt: "mp4" };
+  if (video.canPlayType('video/mp4; codecs="avc1.640028"')) return { src: `film/film-${kind}${lite ? "-lite" : ""}.mp4`, fmt: lite ? "mp4-lite" : "mp4" };
   if (video.canPlayType('video/webm; codecs="vp9"')) return { src: `film/film-${kind}.webm`, fmt: "webm" };
   return null;
 }
-let hasVideo = false;
+let hasVideo = false, ready = false, videoKind = "";
 function loadVideo() {
+  videoKind = kind; ready = false;
   const pick = pickSource();
   hasVideo = !!pick;
   video.dataset.decoded = "0";
@@ -171,7 +175,7 @@ function loadVideo() {
   if (pick) { video.dataset.fmt = pick.fmt; video.preload = lowNet ? "metadata" : "auto"; video.src = pick.src; video.load(); }
   layout();
 }
-video.addEventListener("canplaythrough", () => { video.dataset.decoded = String(count); });
+video.addEventListener("canplaythrough", () => { ready = true; video.dataset.decoded = String(count); if (pending) begin(); });
 async function loadAssets() {
   const my = ++assetGen;
   const m: Manifest = await fetch("film/manifest.json").then((r) => r.json()).catch(() => ({ count: 91 }) as Manifest);
@@ -180,7 +184,7 @@ async function loadAssets() {
   if (m.safe) safe = m.safe;
   if (finale && "close" in finale) finale.close();
   finale = null; hdOn = false; hdDrawn = false; hdCanvas.classList.remove("on");
-  if (!reduced) loadVideo(); else layout();
+  if (!reduced && videoKind !== kind) loadVideo(); else layout();
   const fext = (m.formats ?? ["webp"]).includes("avif") && (await avifOk) ? "avif" : "webp";
   void loadFinale(my, `film/finale-${kind}.${fext}`);
 }
@@ -247,8 +251,21 @@ function setProgress(p: number) {
   capAt(p);
 }
 function toFinale() { setProgress(1); showHd(true); setTimeout(finish, HOLD); }
+// never start until the whole film is buffered: no mid-film stalls. (If the network is very slow, start anyway after 6 s.)
+let pending = false;
+const hintLabel = hint.querySelector("span");
 function play() {
   if (state !== "idle") return;
+  if (hasVideo && !ready) {
+    if (!pending) { pending = true; if (hintLabel) hintLabel.textContent = "Loading"; setTimeout(() => { if (pending) begin(); }, 6000); }
+    return;
+  }
+  begin();
+}
+function begin() {
+  if (state !== "idle") return;
+  pending = false;
+  if (hintLabel) hintLabel.textContent = "Swipe up";
   state = "playing";
   film.dataset.state = state;
   lock(true);
@@ -357,6 +374,7 @@ if (reduced) {
 } else {
   film.dataset.state = state;
   video.dataset.frame = "0"; lastIdx = 0;
+  loadVideo(); // start downloading the film immediately; the manifest only supplies metadata
   void loadAssets();
   capAt(0);
   const idle = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback;

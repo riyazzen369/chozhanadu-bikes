@@ -19,7 +19,7 @@ IMG = os.path.join(ROOT, 'public', 'images', 'bikes')
 FS = os.path.join(ROOT, 'film-src')
 FPS = 60
 CRF = int(os.environ.get('CRF', '25'))
-XF = 0.55          # dissolve length between shots (s)
+XF = 0.50          # dissolve length between shots (s)
 FFMPEG = shutil.which('ffmpeg')
 if not FFMPEG:
     import imageio_ffmpeg
@@ -42,16 +42,17 @@ SRC = {
 }
 # shot: source, duration (s), zoom z0->z1 (1 = cover), focal point (fraction of photo) f0->f1
 SHOTS = [
+    # order alternates bikes so no two neighbouring shots show the same one: Himalayan > R15 > Interceptor > MT-15 > Himalayan > Interceptor ...
     # rot = small camera roll (degrees) for an organic, hand-guided feel; every move keeps travelling through the dissolve
-    dict(k='hero', src='hero', d=1.5, z=(1.00, 1.32), f=((0.50, 0.64), (0.50, 0.55)), rot=(0.0, 0.0), fade=0.7),
-    dict(k='adv1', src='adv1', d=1.25, z=(1.22, 1.58), f=((0.44, 0.28), (0.58, 0.64)), rot=(-0.6, 0.4)),   # ADV zoom 1: tilt from tank/headlamp down to the front wheel
-    dict(k='adv2', src='adv2', d=1.25, z=(1.08, 1.45), f=((0.50, 0.56), (0.66, 0.50)), rot=(0.5, -0.3)),   # ADV zoom 2: exhaust sweeping to the HIMALAYAN panel
-    dict(k='i2', src='i2', d=1.0, z=(1.12, 1.40), f=((0.50, 0.62), (0.54, 0.72)), rot=(0.4, -0.4)),         # Interceptor low front three-quarter, push to the wheel
-    dict(k='s3', src='s3', d=0.95, z=(1.00, 1.20), f=((0.45, 0.50), (0.52, 0.56)), rot=(0.0, 0.0)),
-    dict(k='s4', src='s4', d=0.95, z=(1.00, 1.20), f=((0.58, 0.55), (0.48, 0.55)), rot=(0.0, 0.0)),
-    dict(k='i3', src='i3', d=1.0, z=(1.05, 1.34), f=((0.44, 0.40), (0.52, 0.62)), rot=(-0.4, 0.5)),         # Interceptor tail, shock and silencer
-    dict(k='r15', src='r15', d=0.95, z=(1.45, 1.70), f=((0.62, 0.80), (0.67, 0.82)), rot=(0.0, 0.0)),
-    dict(k='mt15', src='mt15', d=0.95, z=(1.42, 1.65), f=((0.50, 0.78), (0.57, 0.80)), rot=(0.0, 0.0)),
+    dict(k='hero', src='hero', d=1.35, z=(1.00, 1.30), f=((0.50, 0.64), (0.50, 0.55)), rot=(0.0, 0.0), fade=0.6),      # Himalayan 411 reveal
+    dict(k='r15', src='r15', d=0.92, z=(1.45, 1.70), f=((0.62, 0.80), (0.67, 0.82)), rot=(0.0, 0.0)),                  # Yamaha R15
+    dict(k='i2', src='i2', d=0.98, z=(1.12, 1.40), f=((0.50, 0.62), (0.54, 0.72)), rot=(0.4, -0.4)),                   # Interceptor low front three-quarter
+    dict(k='mt15', src='mt15', d=0.92, z=(1.42, 1.65), f=((0.50, 0.78), (0.57, 0.80)), rot=(0.0, 0.0)),               # Yamaha MT-15
+    dict(k='adv1', src='adv1', d=1.12, z=(1.22, 1.58), f=((0.44, 0.28), (0.58, 0.64)), rot=(-0.6, 0.4)),               # Himalayan ADV zoom 1: tank/headlamp tilting to the front wheel
+    dict(k='s3', src='s3', d=0.88, z=(1.00, 1.20), f=((0.45, 0.50), (0.52, 0.56)), rot=(0.0, 0.0)),                    # Interceptor engine
+    dict(k='adv2', src='adv2', d=1.05, z=(1.08, 1.45), f=((0.50, 0.56), (0.66, 0.50)), rot=(0.5, -0.3)),               # Himalayan ADV zoom 2: exhaust sweeping to the HIMALAYAN panel
+    dict(k='s4', src='s4', d=0.88, z=(1.00, 1.20), f=((0.58, 0.55), (0.48, 0.55)), rot=(0.0, 0.0)),                    # Interceptor badge
+    dict(k='i3', src='i3', d=0.95, z=(1.05, 1.34), f=((0.44, 0.40), (0.52, 0.62)), rot=(-0.4, 0.5)),                   # Interceptor tail, shock and silencer
     dict(k='fin', src='fin', d=2.1, z=None, f=None),
 ]
 t = 0.0

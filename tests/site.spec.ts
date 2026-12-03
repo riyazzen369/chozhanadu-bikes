@@ -298,3 +298,36 @@ for (const p of ["buy.html", "bike.html?id=ktm-rc200-2021", "sell.html"]) {
     expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBeLessThan(0.05);
   });
 }
+
+test("bike page: labelled photos, reasons, facts, tabs, share, structured data (all from real fields)", async ({ page }) => {
+  const errs = watchErrors(page);
+  await page.goto("bike.html?id=ktm-rc200-2021");
+  // labelled gallery: the caption follows the photo in view
+  await expect(page.locator(".photo-label")).toHaveText("Rear three-quarter");
+  await page.locator(".gallery-dots button").nth(1).click();
+  await expect(page.locator(".photo-label")).toHaveText("Front fairing close-up", { timeout: 8000 });
+  // "why this bike" only lists reasons backed by data; missing facts say "Ask us" rather than guessing
+  await expect(page.locator(".reasons li").first()).toHaveText("Single owner");
+  await expect(page.locator(".specs")).toContainText("Registration (RTO)");
+  await expect(page.locator(".specs")).toContainText("Ask us");
+  // on-page tabs reach every section
+  const tabs = page.locator(".tabs a");
+  await expect(tabs).toHaveCount(5);
+  for (const id of ["details", "finance", "enquire", "more-bikes"]) await expect(page.locator("#" + id)).toBeAttached();
+  await tabs.nth(2).click();
+  // the section lands in the upper half of the screen, clear of the header and the tab bar
+  await expect.poll(() => page.evaluate(() => { const t = document.getElementById("finance")!.getBoundingClientRect().top; return t > 100 && t < innerHeight * 0.55; })).toBe(true);
+  // share + structured data (no price in it)
+  await expect(page.locator("[data-share]")).toBeVisible();
+  const ld = JSON.parse(await page.locator('script[type="application/ld+json"]').first().textContent() as string);
+  expect(ld["@type"]).toBe("Product");
+  expect(ld.brand.name).toBe("KTM");
+  expect(JSON.stringify(ld)).not.toMatch(/price|offers/i);
+  expect(errs).toEqual([]);
+});
+
+test("cards show one honest reason line and still no prices", async ({ page }) => {
+  await page.goto("buy.html");
+  await expect(page.locator(".card .reason").first()).toBeVisible();
+  expect(await page.locator("body").innerText()).not.toMatch(/₹\s?\d/);
+});

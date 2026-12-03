@@ -23,7 +23,7 @@ export interface Bike {
   insurance_valid_till?: string | null;
   images: string[]; // base names, e.g. "images/bikes/x-1" (suffix -640.webp / -1200.webp)
   highlights: string[];
-  inspection: { score?: number; areas?: InspectionArea[]; date?: string };
+  inspection: { score?: number; areas?: InspectionArea[]; date?: string; labels?: string[] };
   status: "available" | "reserved" | "sold" | "hidden";
   is_demo: boolean;
 }

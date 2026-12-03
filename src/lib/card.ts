@@ -4,6 +4,7 @@ import { esc, kms, lakhs, ownerLabel } from "./format";
 import { BRAND, telHref } from "../config";
 import { has, toggle } from "./wishlist";
 import { icon } from "./layout";
+import { reasons } from "./insights";
 
 export const kmLabel = (b: Bike) => (b.km > 0 ? kms(b.km) : "Low km");
 export const priceLabel = (b: Bike) => (BRAND.showPrices && b.price > 0 ? lakhs(b.price) : "Call for price");
@@ -21,6 +22,7 @@ export function card(b: Bike, eager = false): string {
         <p class="card-brand">${esc(b.brand)}</p>
         <h3>${esc(b.model)}${b.variant ? ` <span>${esc(b.variant)}</span>` : ""}</h3>
         <p class="spec-line">${b.year} · ${kmLabel(b)} · ${ownerLabel(b.owners)} · ${b.cc} cc</p>
+        ${reasons(b)[0] ? `<p class="reason">${esc(reasons(b)[0])}</p>` : ""}
         <p class="price-row"><b>${priceLabel(b)}</b></p>
       </div>
     </a>

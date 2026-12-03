@@ -95,3 +95,19 @@ input[type=range]{width:100%;accent-color:var(--accent);min-height:44px}
   .fsheet .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 24px;margin:0}
   .buy-bar{position:static;justify-content:flex-end}.sort{flex:0 0 260px}
 }
+
+/* bike page: on-page tabs, reasons, photo captions (data-driven, see lib/insights.ts) */
+.tab-target{scroll-margin-top:52px} /* html already has scroll-padding-top for the header; this adds the tab bar */
+.tabs{position:sticky;top:calc(var(--head) + env(safe-area-inset-top,0px));z-index:30;background:rgba(5,5,5,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-top:6px;padding-bottom:6px}
+.tabs a{flex:0 0 auto;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;text-decoration:none;color:var(--muted);font-weight:600;font-size:.92rem;white-space:nowrap}
+.tabs a[aria-current=true]{color:#fff;background:var(--s2);box-shadow:inset 0 0 0 1px var(--line)}
+.mini-h{font:600 .85rem/1 var(--display);text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin:18px 0 8px}
+.reasons{display:flex;flex-direction:column;gap:6px;padding:0;margin:0}
+.reasons li{list-style:none;padding:9px 12px 9px 32px;border-radius:12px;background:var(--s1);border:1px solid var(--line);font-size:.95rem;position:relative}
+.reasons li::before{content:"";position:absolute;left:12px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--accent)}
+.reason{margin:2px 0 0;font-size:.82rem;color:var(--accent-2)}
+.photo-label{position:absolute;left:12px;bottom:46px;padding:6px 10px;border-radius:999px;background:rgba(0,0,0,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-size:.82rem;pointer-events:none;max-width:70%}
+.thumbs button{position:relative}
+.thumb-cap{position:absolute;inset:auto 0 0 0;padding:14px 6px 4px;background:linear-gradient(transparent,rgba(0,0,0,.75));font-size:.66rem;line-height:1.15;text-align:left;pointer-events:none}
+@media (max-width:959px){.thumb-cap{display:none}}

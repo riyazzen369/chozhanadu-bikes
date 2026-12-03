@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-const PAGES = ["index.html", "buy.html", "bike.html?id=ktm-rc200-2021", "sell.html", "service.html", "finance.html", "locations.html", "about.html", "faq.html", "login.html", "wishlist.html", "admin.html", "404.html"];
+const PAGES = ["index.html", "buy.html", "bike.html?id=ktm-rc200-2021", "sell.html", "service.html", "finance.html", "locations.html", "about.html", "faq.html", "login.html", "wishlist.html", "admin.html", "404.html", "used-ktm-bikes-trichy.html", "used-yamaha-r15-trichy.html"];
 
 /** Never write to the real database from tests. */
 async function mockBookings(page: Page) {
@@ -330,4 +330,22 @@ test("cards show one honest reason line and still no prices", async ({ page }) =
   await page.goto("buy.html");
   await expect(page.locator(".card .reason").first()).toBeVisible();
   expect(await page.locator("body").innerText()).not.toMatch(/₹\s?\d/);
+});
+
+test("search landing pages: crawlable shell, live stock for the brand/model, honest empty state, sitemap", async ({ page, request }) => {
+  await page.goto("used-ktm-rc-200-trichy.html");
+  await expect(page.locator("h1")).toHaveText("Used KTM RC 200 in Trichy");
+  await expect(page.locator("#list .card").first()).toBeVisible();
+  const names = await page.locator("#list .card h3").allInnerTexts();
+  expect(names.length).toBeGreaterThan(0);
+  for (const n of names) expect(n).toContain("RC 200");
+  await expect(page.locator("body")).not.toContainText("₹");
+  expect(await page.locator('script[type="application/ld+json"]').count()).toBe(2); // breadcrumb + item list
+  await page.goto("used-yamaha-bikes-trichy.html");
+  await expect(page.locator("#list .empty")).toContainText("No Yamaha");
+  await page.goto("buy.html");
+  await expect(page.locator('a.chip-link[href="used-ktm-bikes-trichy.html"]')).toBeVisible();
+  const sm = await (await request.get("sitemap.xml")).text();
+  expect(sm).toContain("used-ktm-rc-200-trichy.html");
+  expect(sm).not.toContain("admin.html");
 });

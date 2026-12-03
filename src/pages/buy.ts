@@ -6,6 +6,7 @@ import { card, wireWish } from "../lib/card";
 import { esc, qs } from "../lib/format";
 import type { Bike } from "../lib/types";
 import { swipeToClose } from "../lib/forms";
+import seo from "../lib/seo-pages.json";
 
 const chip = (name: string, [v, l]: string[]) => `<label class="chip"><input type="radio" name="${name}" value="${esc(v)}"${v === "" ? " checked" : ""}><span>${esc(l)}</span></label>`;
 const group = (name: string, label: string, opts: string[][]) => `<fieldset class="fgroup" data-g="${name}"><legend>${label}</legend><div class="chips">${opts.map((o) => chip(name, o)).join("")}</div></fieldset>`;
@@ -33,6 +34,7 @@ main.innerHTML = `<section class="wrap page-hero"><span class="eyebrow">Buy a bi
   </div>
   <div class="filters-bar"><p class="count" id="count" aria-live="polite"></p><button class="btn btn-ghost btn-sm" type="button" id="reset">Clear filters</button></div>
   <h2 class="sr-only">Bikes</h2><div class="grid" id="list"></div>
+  <h2 class="mini-h">Browse by brand and model</h2><p class="chip-links">${seo.pages.map((p) => `<a class="chip-link" href="${p.slug}.html">${esc(p.label)}</a>`).join("")}</p>
 </section>`;
 mountLayout({ active: "buy.html" });
 wireWish();

@@ -215,3 +215,25 @@ html.no-scroll .m-bar,html.no-scroll .sticky-cta{transform:translateY(calc(100% 
 .sheet-grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:-6px auto 12px}
 @media (min-width:700px){.sheet-grab{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.rv{opacity:1;transform:none}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+
+/* ---- touch & smoothness pass ---- */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* instant press feedback on everything tappable (spring back is a little slower than the press) */
+.btn,.card,.quick a,.brands a,.chip span,.tabs button,.icon-btn,.wish-btn,.m-bar a,.sticky-cta a,.sticky-cta button,.drawer nav a,.foot-grid a,.chip-link,summary{transition:transform .16s cubic-bezier(.2,.8,.2,1),background-color .16s,border-color .16s,color .16s,box-shadow .16s}
+.quick a:active,.brands a:active,.chip-link:active{transform:scale(.97);border-color:var(--accent)}
+.m-bar a:active,.m-bar button:active,.sticky-cta a:active,.sticky-cta button:active{transform:scale(.95);opacity:.9}
+.drawer nav a:active{transform:translateX(4px)}
+summary:active{background:rgba(255,255,255,.04)}
+/* touch screens: no sticky hover states, no lift effects, no expensive blur */
+@media (hover:none){
+  .quick a:hover,.brands a:hover,.nav-desk a:hover,.icon-btn:hover,.chip-link:hover,.btn-ghost:hover,.wa-fab:hover{transform:none;background:inherit}
+  .quick a:hover{border-color:var(--line)}
+  .brands a:hover,.btn-ghost:hover{border-color:var(--line)}
+  .site-header.is-overlay.is-solid,.tabs{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(5,5,5,.97)}
+  .wish-btn,.gallery-count,.photo-label{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.72)}
+}
+/* below-the-fold home sections are skipped until they are about to be seen (less work per frame while scrolling) */
+.after-film ~ .section{content-visibility:auto;contain-intrinsic-size:auto 640px}
+/* horizontal strips never hijack the page's vertical swipe or the browser back-swipe */
+.gallery-track,.chips,.tabs{overscroll-behavior-x:contain}
+:target{scroll-margin-top:calc(var(--head) + 12px)}

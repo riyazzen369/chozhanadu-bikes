@@ -1,14 +1,16 @@
-"""v8: no repeated pictures, and every new bike *drops in* from the left, the right or the centre.
+"""v9: eight different bikes, nothing repeated, each one drops in from the left, the right or the centre.
 
-- one shot per distinct bike (Himalayan, R15, Interceptor, MT-15, NS200), then the wide RC 200 finale;
-- phones / portrait: each bike slides or drops over the previous one (left, right, centre, ...), with a soft shadow
-  edge, a little motion blur and a settle at the end;
-- web / landscape: three panels (left, centre, right). Each bike drops into its panel, so a wide screen shows a
-  growing triptych of different bikes instead of a cropped phone film, then the RC 200 finale dissolves in full width;
-- all camera moves, colour and sharpening are v7's (photoreal, 60 fps, rendered from the client's own photos).
+- one shot per distinct bike: Himalayan, R15, KLX 230 (green adventure bikes), Interceptor, ZX-10R (Ninja), MT-15,
+  Kawasaki Z, NS200, then the wide RC 200 finale;
+- the three Kawasaki shots are stills taken from the dealer's own Instagram reel (shortcode Dfwbg7NTxFo): they live in
+  film-src/film/src/{klx230,kawa_zx10r,kawa_z900}.jpg (720x1280, no number plates in frame);
+- phones / portrait: each bike slides or drops over the previous one (centre, left, right ...) with a soft shadow edge,
+  a little motion blur and a settle at the end;
+- web / landscape: three panels (left, centre, right); each bike drops into its panel, then the RC 200 finale dissolves in;
+- camera moves, colour and sharpening come from build_film_v7.py (60 fps, rendered from the photos themselves).
 
-    python scripts/build_film_v8.py preview OUT_DIR     # contact frames to look at
-    python scripts/build_film_v8.py                     # -> public/film/*
+    python scripts/build_film_v9.py preview OUT_DIR     # contact frames to look at
+    python scripts/build_film_v9.py                     # -> public/film/*
 """
 import json, os, sys
 import cv2, numpy as np
@@ -17,6 +19,9 @@ import build_film_v7 as v7
 from build_film_v7 import view, sharpen, smooth, finish, FILM, FPS, IMG, FS, lite, webm
 
 v7.SRC['ns'] = os.path.join(IMG, 'bajaj-ns200-2019-2-2160.webp')
+v7.SRC['klx'] = os.path.join(FS, 'film', 'src', 'klx230.jpg')
+v7.SRC['zx10'] = os.path.join(FS, 'film', 'src', 'kawa_zx10r.jpg')
+v7.SRC['z900'] = os.path.join(FS, 'film', 'src', 'kawa_z900.jpg')
 
 # number plates must never be legible (hard rule 5). Boxes are fractions of the source photo: x0, y0, x1, y1
 PLATES = {'i2': [(0.632, 0.306, 0.736, 0.412)]}
@@ -38,15 +43,18 @@ def blur_plates(key):
 for _k in PLATES:
     blur_plates(_k)
 
-TR = 0.85           # time a new bike takes to arrive
-GAP = 1.05          # time between arrivals
+TR = 0.78           # time a new bike takes to arrive
+GAP = 0.90          # time between arrivals
 XF = 0.60           # final dissolve to the RC 200 studio finale
 # key, source, entry side (portrait) / panel (landscape), zoom z0->z1, focal f0->f1, roll
 SHOTS = [
     dict(k='hero', src='hero', side='centre', slot=1, z=(1.00, 1.28), f=((0.50, 0.64), (0.50, 0.55)), rot=(0.0, 0.0)),    # Himalayan 411
     dict(k='r15', src='r15', side='left', slot=0, z=(1.42, 1.62), f=((0.62, 0.80), (0.67, 0.82)), rot=(0.0, 0.0)),        # Yamaha R15
-    dict(k='i2', src='i2', side='right', slot=2, z=(1.12, 1.34), f=((0.50, 0.62), (0.54, 0.72)), rot=(0.4, -0.4)),        # Interceptor 650
-    dict(k='mt15', src='mt15', side='centre', slot=1, z=(1.40, 1.60), f=((0.50, 0.78), (0.57, 0.80)), rot=(0.0, 0.0)),    # Yamaha MT-15
+    dict(k='klx', src='klx', side='right', slot=2, z=(1.00, 1.22), f=((0.50, 0.58), (0.46, 0.64)), rot=(0.3, -0.3)),      # Kawasaki KLX 230 x2 (green adventure)
+    dict(k='i2', src='i2', side='centre', slot=1, z=(1.12, 1.34), f=((0.50, 0.62), (0.54, 0.72)), rot=(0.4, -0.4)),       # Interceptor 650
+    dict(k='zx10', src='zx10', side='left', slot=0, z=(1.00, 1.32), f=((0.50, 0.50), (0.40, 0.62)), rot=(-0.3, 0.3)),     # Kawasaki Ninja ZX-10R
+    dict(k='mt15', src='mt15', side='right', slot=2, z=(1.40, 1.60), f=((0.50, 0.78), (0.57, 0.80)), rot=(0.0, 0.0)),     # Yamaha MT-15
+    dict(k='z900', src='z900', side='centre', slot=1, z=(1.00, 1.30), f=((0.50, 0.55), (0.66, 0.66)), rot=(0.3, -0.3)),   # Kawasaki Z (green)
     dict(k='ns', src='ns', side='left', slot=0, z=(1.10, 1.32), f=((0.46, 0.56), (0.60, 0.66)), rot=(-0.4, 0.4)),         # Bajaj Pulsar NS200
 ]
 for i, s in enumerate(SHOTS):

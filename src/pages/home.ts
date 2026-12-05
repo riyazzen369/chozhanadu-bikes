@@ -123,7 +123,7 @@ function layout() {
 }
 function drawHd() {
   if (!finale) return;
-  const dpr = Math.min(devicePixelRatio || 1, kind === "p" ? 2 : 3);
+  const dpr = Math.min(devicePixelRatio || 1, kind === "p" ? 1.5 : 3);
   const w = Math.round(cssW * dpr), h = Math.round(cssH * dpr);
   if (hdCanvas.width !== w || hdCanvas.height !== h) { hdCanvas.width = w; hdCanvas.height = h; hdDrawn = false; }
   if (hdDrawn) return;
@@ -174,13 +174,15 @@ let hasVideo = false, ready = false, videoKind = "";
 type ReelData = { R: number; fade: number; layers: { k: string; w: number; h: number; kf: number[][] }[] };
 let reelData: ReelData | null = null, reelOn = false, reelFailed = false, reelGen = 0;
 let reelAnims: Animation[] = [];
+let reelEls: HTMLElement[] = [], reelSpan: [number, number][] = []; // layer elements and the [from, to] ms in which each must exist (about 3 at a time)
+function reelWindow(el: number) { for (let i = 0; i < reelEls.length; i++) { const on = el >= reelSpan[i][0] - 700 && el <= reelSpan[i][1] + 120; const d = on ? "" : "none"; if (reelEls[i].style.display !== d) reelEls[i].style.display = d; } }
 const canReel = typeof Element.prototype.animate === "function";
 const useReel = () => kind === "p" && canReel && !reelFailed;
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 function stopReel() {
   reelGen++; reelOn = false;
   for (const a of reelAnims) a.cancel();
-  reelAnims = []; reelEl.textContent = "";
+  reelAnims = []; reelEls = []; reelSpan = []; reelEl.textContent = "";
 }
 async function loadReel() {
   const my = ++reelGen;
@@ -205,6 +207,7 @@ async function loadReel() {
     // warm the GPU textures (a layer at opacity 0 is skipped and would upload its texture mid-film)
     for (const e of els.slice(1)) e.d.style.opacity = "0.01";
     await nextFrame(); await nextFrame();
+    reelEls = els.map((e) => e.d);
     if (my !== reelGen) return;
     const dur = data.R * 1000;
     reelAnims = data.layers.map((L, i) => {
@@ -213,12 +216,14 @@ async function loadReel() {
       if (last[0] < data.R - 1e-6) kf.push([data.R, last[1], last[2], last[3], last[4]]);
       if (kf[0][0] > 0) kf.unshift([0, kf[0][1], kf[0][2], kf[0][3], kf[0][4]]);
       const a = els[i].d.animate(
-        kf.map((k) => ({ offset: Math.min(1, Math.max(0, k[0] / data.R)), transform: `translate(${k[1]}%, ${k[2]}%) scale(${k[3]})`, opacity: k[4] })),
+        kf.map((k) => ({ offset: Math.min(1, Math.max(0, k[0] / data.R)), transform: `translate(${k[1]}%, ${k[2]}%) scale(${k[3]})`, opacity: Math.max(0.01, k[4]) })),
         { duration: dur, fill: "both", easing: "linear" },
       );
       a.pause(); a.currentTime = 0;
+      reelSpan[i] = [kf[0][0] * 1000, kf[kf.length - 1][0] * 1000];
       return a;
     });
+    reelWindow(0);
     ready = true; video.dataset.decoded = String(count);
     if (pending) begin();
   } catch {
@@ -348,10 +353,12 @@ function begin() {
 function startReel(d: ReelData) {
   const R = d.R * 1000, F = d.fade * 1000;
   for (const a of reelAnims) { a.currentTime = 0; a.play(); }
+  reelWindow(0);
   const t0 = performance.now();
   const tick = () => {
     if (state !== "playing") return;
     const el = performance.now() - t0; // (a finished animation holds its currentTime, so the page clock runs the finale dissolve)
+    reelWindow(el);
     if (el >= R) showHd(true);
     if (el >= R + F) { toFinale(); return; }
     setProgress(el < R ? 0.84 * (el / R) : 0.84 + 0.16 * Math.min(1, (el - R) / F));
@@ -385,6 +392,7 @@ function reset() {
   document.body.classList.remove("film-done");
   video.pause();
   for (const a of reelAnims) { a.pause(); a.currentTime = 0; }
+  if (reelEls.length) reelWindow(0);
   try { video.currentTime = 0; } catch { /* not seekable yet */ }
   showHd(false); lastIdx = -1; setProgress(0);
 }

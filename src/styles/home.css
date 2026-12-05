@@ -60,7 +60,7 @@ video.film-canvas{object-fit:fill;background:#000;pointer-events:none;will-chang
 video.film-canvas::-webkit-media-controls{display:none!important}
 /* phones: animated stills (transform + opacity only; keyframes come from film/reel.json) */
 .film-reel{position:absolute;inset:0;overflow:hidden;pointer-events:none;contain:strict;background:#000}
-.reel-layer{position:absolute;left:calc(50% - var(--rw,100vw)/2);top:calc(50% - var(--rh,100vh)/2);width:var(--rw,100vw);height:var(--rh,100vh);transform-origin:0 0;will-change:transform,opacity;backface-visibility:hidden}
+.reel-layer{position:absolute;left:calc(50% - var(--rw,100vw)/2);top:calc(50% - var(--rh,100vh)/2);width:var(--rw,100vw);height:var(--rh,100vh);transform-origin:0 0;will-change:transform,opacity}
 .reel-layer img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
 .reduced .film-reel{display:none}
 @media (orientation:landscape){.film-reel{display:none}}

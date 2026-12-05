@@ -112,7 +112,7 @@ test("one swipe plays the whole film, then lands on 'What do you need?'", async 
   await expect(canvas).toHaveAttribute("data-frame", "0");
 });
 
-test("phones: the intro is animated stills (no video download), one layer per bike, all moved by the compositor", async ({ page, isMobile }) => {
+test("phones: the intro is stills in a ring of 3 slots (no video download), a new bike only fades in once decoded, never a black frame", async ({ page, isMobile }) => {
   test.skip(!isMobile || (page.viewportSize()?.width ?? 0) > (page.viewportSize()?.height ?? 0), "portrait phones only");
   const film: string[] = [];
   page.on("request", (r) => { if (/film\/film-p/.test(r.url())) film.push(r.url()); });
@@ -120,27 +120,30 @@ test("phones: the intro is animated stills (no video download), one layer per bi
   const canvas = page.locator(".film-canvas");
   await expect(canvas).toHaveAttribute("data-fmt", "reel");
   await expect.poll(async () => Number(await canvas.getAttribute("data-decoded")), { timeout: 30000 }).toBeGreaterThan(80);
-  const layers = page.locator(".reel-layer");
-  await expect(layers).toHaveCount(8);
-  expect(await layers.evaluateAll((els) => els.every((e) => (e.querySelector("img") as HTMLImageElement).naturalWidth > 300))).toBe(true);
-  expect(await page.evaluate(() => document.querySelectorAll(".reel-layer").length && document.getAnimations().filter((a) => a.effect && (a.effect as KeyframeEffect).target?.classList.contains("reel-layer")).length)).toBe(8);
+  await expect(page.locator(".reel-layer")).toHaveCount(3);
+  expect(await page.locator(".reel-layer img").evaluateAll((els) => (els[0] as HTMLImageElement).naturalWidth > 300)).toBe(true);
   await gesture(page, true);
   await expect(page.locator(".film")).toHaveAttribute("data-state", "playing");
-  // while it plays, several layers are on screen at different transforms (a zoom-through is mid-way) and the first one is gone by the end
-  const seen = await page.evaluate(() => new Promise<{ visible: number; moved: number }>((res) => {
-    let best = 0, moved = 0;
+  // sample every frame: there is always a fully opaque picture on screen (so no black frame), at most 3 slots exist, and it really moves
+  const seen = await page.evaluate(() => new Promise<{ minTop: number; most: number; moved: number; bikes: number }>((res) => {
+    let minTop = 1, most = 0, moved = 0;
+    const srcs = new Set<string>(), seenT = new Set<string>();
     const t0 = performance.now();
     const f = () => {
-      const ls = [...document.querySelectorAll<HTMLElement>(".reel-layer")];
-      const vis = ls.filter((l) => Number(getComputedStyle(l).opacity) > 0.05);
-      best = Math.max(best, vis.length);
-      if (new Set(ls.map((l) => getComputedStyle(l).transform)).size > 3) moved++;
-      if (performance.now() - t0 < 4000) requestAnimationFrame(f); else res({ visible: best, moved });
+      const ls = [...document.querySelectorAll<HTMLElement>(".reel-layer")].filter((l) => getComputedStyle(l).display !== "none");
+      most = Math.max(most, ls.length);
+      const ops = ls.map((l) => Number(getComputedStyle(l).opacity));
+      if (performance.now() - t0 > 250) minTop = Math.min(minTop, Math.max(0, ...ops));
+      ls.forEach((l) => { srcs.add((l.firstChild as HTMLImageElement).src); seenT.add(getComputedStyle(l).transform); });
+      moved = seenT.size;
+      if (performance.now() - t0 < 4200) requestAnimationFrame(f); else res({ minTop, most, moved, bikes: srcs.size });
     };
     requestAnimationFrame(f);
   }));
-  expect(seen.visible).toBeGreaterThanOrEqual(2); // a dissolve between two bikes
-  expect(seen.moved).toBeGreaterThan(20);        // and it really moves
+  expect(seen.minTop).toBeGreaterThan(0.99); // some slot is always fully opaque
+  expect(seen.most).toBeLessThanOrEqual(3);
+  expect(seen.bikes).toBeGreaterThanOrEqual(5);
+  expect(seen.moved).toBeGreaterThan(20);
   await expect(page.locator('[data-cap="end"]')).toHaveClass(/live/, { timeout: 12000 });
   expect(film, "no film video is downloaded on phones").toEqual([]);
 });

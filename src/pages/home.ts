@@ -170,19 +170,31 @@ function pickSource(): { src: string; fmt: string } | null {
   return null;
 }
 let hasVideo = false, ready = false, videoKind = "";
-/* ---- phones: the intro is 8 small stills animated on the GPU (transform + opacity only): nothing to buffer or decode while it plays ---- */
-type ReelData = { R: number; fade: number; layers: { k: string; w: number; h: number; kf: number[][] }[] };
+/* ---- phones: the intro is 8 small stills shown through a ring of 3 slots. A fade only starts once the next picture is decoded,
+   and the old picture stays opaque underneath until the new one is fully in, so a slow phone can only run late, never go black. ---- */
+type ReelData = { R: number; fade: number; layers: { k: string }[] };
 let reelData: ReelData | null = null, reelOn = false, reelFailed = false, reelGen = 0;
-let reelAnims: Animation[] = [];
-let reelEls: HTMLElement[] = [], reelSpan: [number, number][] = []; // layer elements and the [from, to] ms in which each must exist (about 3 at a time)
-function reelWindow(el: number) { for (let i = 0; i < reelEls.length; i++) { const on = el >= reelSpan[i][0] - 700 && el <= reelSpan[i][1] + 120; const d = on ? "" : "none"; if (reelEls[i].style.display !== d) reelEls[i].style.display = d; } }
+let reelSlots: HTMLElement[] = [], reelUrls: string[] = [], reelReady: Promise<void>[] = [];
+const REEL_G = 650, REEL_XT = 480, REEL_N = 8, REEL_SIDE = [0, -1, 1, 0, -1, 1, 0, 1]; // ms between bikes, transition ms, which side each bike drops in from
 const canReel = typeof Element.prototype.animate === "function";
 const useReel = () => kind === "p" && canReel && !reelFailed;
-const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+const slotImg = (k: number) => reelSlots[k % 3].firstChild as HTMLImageElement;
+function prepSlot(k: number) {
+  const im = slotImg(k);
+  if (im.dataset.k !== String(k)) { im.dataset.k = String(k); im.src = reelUrls[k]; }
+  return (reelReady[k] = im.decode().catch(() => undefined));
+}
+function parkSlots() {
+  for (const d of reelSlots) { d.getAnimations().forEach((x) => x.cancel()); d.style.display = "none"; d.style.opacity = "1"; d.style.zIndex = "0"; }
+  if (!reelSlots.length) return;
+  reelSlots[0].style.display = ""; prepSlot(0); prepSlot(1);
+}
 function stopReel() {
   reelGen++; reelOn = false;
-  for (const a of reelAnims) a.cancel();
-  reelAnims = []; reelEls = []; reelSpan = []; reelEl.textContent = "";
+  for (const d of reelSlots) d.getAnimations().forEach((x) => x.cancel());
+  reelSlots = []; reelReady = []; reelEl.textContent = "";
+  for (const u of reelUrls) URL.revokeObjectURL(u);
+  reelUrls = [];
 }
 async function loadReel() {
   const my = ++reelGen;
@@ -192,38 +204,20 @@ async function loadReel() {
   try {
     reelData ??= await fetch("film/reel.json").then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<ReelData>; });
     const data = reelData!;
-    const ext = (await avifOk) ? "avif" : "webp";
-    if (my !== reelGen) return;
-    const els = data.layers.map((L, i) => {
-      const d = document.createElement("div"); d.className = "reel-layer"; d.style.opacity = i === 0 ? "1" : "0";
+    const ext = !lite && (await avifOk) ? "avif" : "webp"; // WebP decodes faster on weak CPUs
+    // all pictures are fetched once as blobs (about 0.7 MB): nothing touches the network while it plays
+    const urls = await Promise.all(data.layers.map((L) => fetch(`film/reel/${L.k}.${ext}`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); }).then((b) => URL.createObjectURL(b))));
+    if (my !== reelGen) { urls.forEach((u) => URL.revokeObjectURL(u)); return; }
+    reelUrls = urls;
+    reelSlots = [0, 1, 2].map(() => {
+      const d = document.createElement("div"); d.className = "reel-layer"; d.style.display = "none";
       const im = new Image(); im.decoding = "async"; im.alt = ""; im.draggable = false;
-      if (i === 0) im.fetchPriority = "high";
-      im.src = `film/reel/${L.k}.${ext}`;
       d.append(im); reelEl.append(d);
-      return { d, im };
+      return d;
     });
-    await Promise.all(els.map((e) => e.im.decode())); // every picture decoded before the first swipe
+    parkSlots();
+    await Promise.all([reelReady[0], reelReady[1]]);
     if (my !== reelGen) return;
-    // warm the GPU textures (a layer at opacity 0 is skipped and would upload its texture mid-film)
-    for (const e of els.slice(1)) e.d.style.opacity = "0.01";
-    await nextFrame(); await nextFrame();
-    reelEls = els.map((e) => e.d);
-    if (my !== reelGen) return;
-    const dur = data.R * 1000;
-    reelAnims = data.layers.map((L, i) => {
-      const kf = L.kf.filter((k) => k[0] <= data.R + 1e-6);
-      const last = kf[kf.length - 1];
-      if (last[0] < data.R - 1e-6) kf.push([data.R, last[1], last[2], last[3], last[4]]);
-      if (kf[0][0] > 0) kf.unshift([0, kf[0][1], kf[0][2], kf[0][3], kf[0][4]]);
-      const a = els[i].d.animate(
-        kf.map((k) => ({ offset: Math.min(1, Math.max(0, k[0] / data.R)), transform: `translate(${k[1]}%, ${k[2]}%) scale(${k[3]})`, opacity: Math.max(0.01, k[4]) })),
-        { duration: dur, fill: "both", easing: "linear" },
-      );
-      a.pause(); a.currentTime = 0;
-      reelSpan[i] = [kf[0][0] * 1000, kf[kf.length - 1][0] * 1000];
-      return a;
-    });
-    reelWindow(0);
     ready = true; video.dataset.decoded = String(count);
     if (pending) begin();
   } catch {
@@ -349,16 +343,42 @@ function begin() {
   };
   requestAnimationFrame(tick);
 }
-/** drive captions / progress from the reel's own clock; the finale still dissolves in as the last bike settles */
+/** drives the pictures, captions and progress from one clock; if a picture is late the whole clock waits for it */
 function startReel(d: ReelData) {
-  const R = d.R * 1000, F = d.fade * 1000;
-  for (const a of reelAnims) { a.currentTime = 0; a.play(); }
-  reelWindow(0);
+  const gen = reelGen;
+  const R = (REEL_N - 1) * REEL_G + REEL_XT + 350, F = d.fade * 1000;
+  const live = () => state === "playing" && gen === reelGen;
+  let shift = 0;
   const t0 = performance.now();
+  const zoom = (from: string, mid: string, to: string, ms: number, xt: number, fade: boolean) => ({
+    kf: [{ transform: from, opacity: fade ? 0 : 1, offset: 0, easing: "cubic-bezier(.16,.84,.3,1)" }, { transform: mid, opacity: 1, offset: xt / ms }, { transform: to, opacity: 1, offset: 1 }],
+    ms,
+  });
+  parkSlots();
+  const first = zoom("scale(1.16)", "scale(1.04)", "scale(1.12)", 1300, 560, false);
+  reelSlots[0].animate(first.kf, { duration: first.ms, fill: "both", easing: "linear" });
+  void (async () => {
+    for (let k = 1; k < REEL_N && live(); k++) {
+      const due = () => t0 + k * REEL_G + shift;
+      const wait = due() - performance.now();
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      await (reelReady[k] ?? prepSlot(k));
+      if (!live()) return;
+      const lag = performance.now() - due();
+      if (lag > 25) shift += lag; // a slow phone: everything waits for the picture instead of showing a hole
+      const slot = reelSlots[k % 3], prev = reelSlots[(k - 1) % 3];
+      const side = REEL_SIDE[k];
+      slot.style.zIndex = String(k + 1); slot.style.display = "";
+      const z = zoom(`translateX(${side * 7}%) scale(1.24)`, "scale(1.05)", "scale(1.13)", 1400, REEL_XT, true);
+      slot.animate(z.kf, { duration: z.ms, fill: "both", easing: "linear" });
+      // the previous bike is only released once the new one is fully opaque
+      setTimeout(() => { if (live()) { prev.style.display = "none"; prev.getAnimations().forEach((x) => x.cancel()); } }, REEL_XT + 60);
+      if (k + 1 < REEL_N) prepSlot(k + 1);
+    }
+  })();
   const tick = () => {
-    if (state !== "playing") return;
-    const el = performance.now() - t0; // (a finished animation holds its currentTime, so the page clock runs the finale dissolve)
-    reelWindow(el);
+    if (!live()) return;
+    const el = performance.now() - t0 - shift;
     if (el >= R) showHd(true);
     if (el >= R + F) { toFinale(); return; }
     setProgress(el < R ? 0.84 * (el / R) : 0.84 + 0.16 * Math.min(1, (el - R) / F));
@@ -391,8 +411,7 @@ function reset() {
   film.dataset.state = state;
   document.body.classList.remove("film-done");
   video.pause();
-  for (const a of reelAnims) { a.pause(); a.currentTime = 0; }
-  if (reelEls.length) reelWindow(0);
+  if (reelSlots.length) parkSlots();
   try { video.currentTime = 0; } catch { /* not seekable yet */ }
   showHd(false); lastIdx = -1; setProgress(0);
 }

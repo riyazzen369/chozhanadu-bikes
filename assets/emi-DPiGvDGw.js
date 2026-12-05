@@ -1,4 +1,4 @@
-import{b as e,p as t,v as n,x as r}from"./layout-Bl8gqYZF.js";function i(e,t=1e5){let n=r.finance;return`<div class="panel" id="${e}">
+import{b as e,p as t,v as n,x as r}from"./layout-Aby1nPS7.js";function i(e,t=1e5){let n=r.finance;return`<div class="panel" id="${e}">
     <h3>EMI calculator <small class="muted" style="text-transform:none;font-family:var(--body);font-weight:400">(indicative)</small></h3>
     <label class="field"><span>Bike price (₹)</span><input type="number" inputmode="numeric" enterkeyhint="done" min="10000" step="1000" value="${t}" data-k="price"></label>
     <label class="field"><span>Down payment: <b data-o="down"></b></span><input type="range" min="0" max="90" step="5" value="30" data-k="down" aria-label="Down payment percent"></label>

@@ -28,7 +28,7 @@ HOLD = 0.35
 R = (len(SHOTS) - 1) * G + XT + HOLD          # the reel ends here; the sharp finale dissolves in after it
 FADE = 0.55                                    # the finale dissolve (CSS, in home.ts)
 DT = 1 / 24
-CAP_W = 1000
+CAP_W = 720                                    # lighter: smaller textures to decode and hold on the GPU
 
 
 def cam_params(sh, t):
@@ -74,6 +74,24 @@ def active(k):
     return t0, t1
 
 
+TOL = (0.12, 0.12, 0.003, 0.012)                               # tx %, ty %, scale, opacity: errors below this are invisible
+
+
+def simplify(kf):
+    """Ramer-Douglas-Peucker on the keyframes: ~130 samples per layer become a handful the browser interpolates linearly"""
+    keep = {0, len(kf) - 1}
+    def rec(a, b):
+        worst, wi = 0.0, -1
+        for i in range(a + 1, b):
+            f = (kf[i][0] - kf[a][0]) / max(1e-9, kf[b][0] - kf[a][0])
+            e = max(abs(kf[a][j] + (kf[b][j] - kf[a][j]) * f - kf[i][j]) / TOL[j - 1] for j in range(1, 5))
+            if e > worst: worst, wi = e, i
+        if worst > 1.0:
+            keep.add(wi); rec(a, wi); rec(wi, b)
+    rec(0, len(kf) - 1)
+    return [kf[i] for i in sorted(keep)]
+
+
 def build_layer(k):
     sh = SHOTS[k]
     im = v7.load(sh['src'])
@@ -91,7 +109,7 @@ def build_layer(k):
     cwb = max(x1 - x0, (y1 - y0) * TA); chb = cwb / TA
     cxb, cyb = (x0 + x1) / 2, (y0 + y1) / 2
     s_need = max(W_REF / r[2] for r in rects)                     # pixels per source pixel the tightest moment wants
-    Wb = int(min(CAP_W, max(640, cwb * min(s_need, 1.15))))
+    Wb = int(min(CAP_W, max(540, cwb * min(s_need, 1.15))))
     Wb -= Wb % 2
     Hb = int(round(Wb / TA)); Hb -= Hb % 2
     sb = Wb / cwb
@@ -116,7 +134,7 @@ def build_layer(k):
             if t >= t1 - 1e-6 and k + 1 < len(SHOTS):
                 op = 0.0
         kf.append([round(float(t), 4), round(float(tx / Wb * 100), 3), round(float(ty / Hb * 100), 3), round(float(S), 4), round(float(op), 3)])
-    return base, dict(k=sh['k'], w=Wb, h=Hb, kf=kf), (sb, cxb, cyb, Wb, Hb)
+    return base, dict(k=sh['k'], w=Wb, h=Hb, kf=simplify(kf)), (sb, cxb, cyb, Wb, Hb)
 
 
 def css_frame(base, kfs, t, W, H):

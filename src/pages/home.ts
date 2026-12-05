@@ -123,7 +123,7 @@ function layout() {
 }
 function drawHd() {
   if (!finale) return;
-  const dpr = Math.min(devicePixelRatio || 1, 3);
+  const dpr = Math.min(devicePixelRatio || 1, kind === "p" ? 2 : 3);
   const w = Math.round(cssW * dpr), h = Math.round(cssH * dpr);
   if (hdCanvas.width !== w || hdCanvas.height !== h) { hdCanvas.width = w; hdCanvas.height = h; hdDrawn = false; }
   if (hdDrawn) return;
@@ -156,6 +156,7 @@ async function loadFinale(my: number, url: string) {
     else { const im = new Image(); im.decoding = "async"; im.src = URL.createObjectURL(blob); await im.decode(); f = im; }
     if (my !== assetGen) { if ("close" in f) f.close(); return; }
     finale = f; hdDrawn = false; hdOn = false;
+    if (!wantHd && kind === "p" && state === "idle") drawHd(); // pre-draw while nothing is animating
     showHd(wantHd);
   } catch { /* the video's own last frame stays */ }
 }
@@ -333,7 +334,7 @@ function begin() {
   film.dataset.state = state;
   lock(true);
   if (!hasVideo) { toFinale(); return; } // no video support: straight to the finale
-  if (reelOn && reelData) { startReel(reelData); return; }
+  if (reelOn && reelData) { if (finale && !hdDrawn) drawHd(); startReel(reelData); return; } // draw the big finale canvas now (hidden), not mid-animation
   if (video.currentTime > 0.01) video.currentTime = 0;
   void video.play().catch(() => toFinale());
   const tick = () => {

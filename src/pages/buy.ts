@@ -33,8 +33,8 @@ main.innerHTML = `<section class="wrap page-hero"><span class="eyebrow">Buy a bi
     </div>
   </div>
   <div class="filters-bar"><p class="count" id="count" aria-live="polite"></p><button class="btn btn-ghost btn-sm" type="button" id="reset">Clear filters</button></div>
-  <h2 class="sr-only">Bikes</h2><div class="grid" id="list"></div>
   <h2 class="mini-h">Browse by brand and model</h2><p class="chip-links">${seo.pages.map((p) => `<a class="chip-link" href="${p.slug}.html">${esc(p.label)}</a>`).join("")}</p>
+  <h2 class="sr-only">Bikes</h2><div class="grid" id="list"></div>
 </section>`;
 mountLayout({ active: "buy.html" });
 wireWish();

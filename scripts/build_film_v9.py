@@ -43,6 +43,30 @@ def blur_plates(key):
 for _k in PLATES:
     blur_plates(_k)
 
+# ---- wide-screen finale: the RC 200 sits centred in the lower half so the headline, buttons and phone numbers above it
+# never touch it. The studio still has the bike at x .315-.694, y .381-.892; shrink it and re-place it at y .50-.90. ----
+FIN_BIKE_SRC = (0.504, 0.6365, 0.51)       # centre x, centre y, height (fractions of the studio still)
+FIN_BIKE_DST = (0.50, 0.70, 0.40)          # where the bike centre goes and how tall it is in the finale frame
+
+
+def build_wide_finale():
+    im = v7.load('finl')
+    h, w = im.shape[:2]
+    sc = FIN_BIKE_DST[2] / FIN_BIKE_SRC[2]
+    ox = FIN_BIKE_DST[0] * w - FIN_BIKE_SRC[0] * w * sc
+    oy = FIN_BIKE_DST[1] * h - FIN_BIKE_SRC[1] * h * sc
+    M = np.float32([[sc, 0, ox], [0, sc, oy]])
+    placed = cv2.warpAffine(im, M, (w, h), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE)
+    soft = cv2.GaussianBlur(placed, (0, 0), 28)                 # whatever the shrink uncovers is a soft continuation of the studio
+    m = np.zeros((h, w), np.float32)
+    x0, y0, x1, y1 = int(ox), int(oy), int(ox + w * sc), int(oy + h * sc)
+    m[max(0, y0):min(h, y1), max(0, x0):min(w, x1)] = 1
+    m = cv2.GaussianBlur(m, (0, 0), 40)[..., None]
+    return placed * m + soft * (1 - m)
+
+
+v7._fin[True] = (build_wide_finale(), (1.9, 1.0), ((0.52, 0.66), (0.5, 0.5)))
+
 TR = 0.78           # time a new bike takes to arrive
 GAP = 0.90          # time between arrivals
 XF = 0.60           # final dissolve to the RC 200 studio finale
@@ -238,6 +262,8 @@ def stills():
     man = json.load(open(os.path.join(FILM, 'manifest.json')))
     shots = SHOTS + [dict(k='fin', t0=T_FIN)]
     man['shots'] = [{'s': s['k'], 'start': int(round(s['t0'] / TOTAL * 91))} for s in shots]
+    man['safe']['l'] = {'x0': 0.30, 'x1': 0.70, 'y0': 0.46, 'y1': 0.94}   # the wide finale bike, with a margin
+    man['bike'] = {'l': {'x0': 0.35, 'x1': 0.65, 'y0': 0.49, 'y1': 0.93}}      # measured bike box in the wide finale frame (for the overlap test)
     man['duration'] = round(TOTAL, 3)
     json.dump(man, open(os.path.join(FILM, 'manifest.json'), 'w'))
 

@@ -16,7 +16,7 @@ html.film-lock,html.film-lock body{overflow:hidden;overscroll-behavior:none}
 .cap-mid .accent{color:var(--accent-2)}
 .cap-end{top:calc(var(--head) + 28px);top:calc(var(--head) + env(safe-area-inset-top) + clamp(20px,4svh,44px));pointer-events:none}
 .cap-end.live{pointer-events:auto}
-.cap-end h2{font-size:clamp(2rem,8.5vw,4.4rem)}
+.cap-end h2{font-size:clamp(2rem,min(8.5vw,11svh),4.4rem)}
 .cap-ctas{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;max-width:520px;margin:18px auto 0}
 .cap-ctas .btn{padding:0 .6em;font-size:.95rem}
 .cap-call{display:flex;justify-content:center;gap:14px;margin-top:12px;flex-wrap:wrap}

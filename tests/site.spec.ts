@@ -352,3 +352,24 @@ test("search landing pages: crawlable shell, live stock for the brand/model, hon
   expect(sm).toContain("used-ktm-rc-200-trichy.html");
   expect(sm).not.toContain("admin.html");
 });
+
+test("wide screens: the finale bike is centred and never touches the headline, buttons or phone numbers", async ({ browser }) => {
+  for (const [w, h] of [[1920, 1080], [1440, 900], [1366, 768], [1280, 600], [2560, 1300]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce" });
+    const page = await ctx.newPage();
+    await page.goto("index.html");
+    await expect(page.locator(".film-hd.on")).toBeAttached({ timeout: 15000 });
+    await page.waitForTimeout(900);
+    const r = await page.evaluate(async () => {
+      const m = await fetch("film/manifest.json").then((x) => x.json());
+      const v = document.querySelector<HTMLElement>(".film-canvas")!.getBoundingClientRect();
+      const cap = document.querySelector<HTMLElement>('[data-cap="end"]')!.getBoundingClientRect();
+      const b = m.bike.l;
+      return { bikeTop: v.top + b.y0 * v.height, bikeBottom: v.top + b.y1 * v.height, bikeMid: v.left + ((b.x0 + b.x1) / 2) * v.width, capBottom: cap.bottom, vh: innerHeight, vw: innerWidth };
+    });
+    expect(r.bikeTop, `${w}x${h}: bike top clears the text`).toBeGreaterThanOrEqual(r.capBottom + 8);
+    expect(r.bikeBottom, `${w}x${h}: bike stays on screen`).toBeLessThanOrEqual(r.vh);
+    expect(Math.abs(r.bikeMid - r.vw / 2), `${w}x${h}: bike is centred`).toBeLessThanOrEqual(r.vw * 0.02);
+    await ctx.close();
+  }
+});

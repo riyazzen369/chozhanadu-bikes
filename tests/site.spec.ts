@@ -129,7 +129,10 @@ test("film frames fit every bike inside the safe box", async ({ page }) => {
   expect(m.count).toBeGreaterThanOrEqual(90);
   expect(m.safe.p.x1 - m.safe.p.x0).toBeLessThanOrEqual(0.8);
   expect(m.formats).toEqual(["avif", "webp"]);
-  expect(m.shots.length).toBeGreaterThanOrEqual(9);
+  // one shot per distinct bike, then the RC 200 finale: no picture is used twice
+  expect(m.shots.length).toBeGreaterThanOrEqual(6);
+  const names: string[] = m.shots.map((s: { s: string }) => s.s);
+  expect(new Set(names).size).toBe(names.length);
   expect(m.ph.w).toBe(1080);
   expect(m.lh.w).toBe(1920);
 });

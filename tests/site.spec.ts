@@ -85,7 +85,7 @@ test("one swipe plays the whole film, then lands on 'What do you need?'", async 
     return { safe: c.dataset.safe!, fmt: c.dataset.fmt, live: end.classList.contains("live"), h2: end.querySelector("h2")!.getBoundingClientRect().top, head: document.querySelector(".site-header")!.getBoundingClientRect().bottom, sy: scrollY };
   }, m.count - 1, { timeout: 9000, polling: "raf" }).then((h) => h.jsonValue());
   expect(fin.sy).toBeLessThan(4); // finale shown in place, before moving on
-  expect(["mp4", "webm"]).toContain(fin.fmt); // real video (H.264 where the browser has it, WebM otherwise)
+  expect(["mp4", "webm", "reel"]).toContain(fin.fmt); // phones: animated stills; wide screens: real video (H.264, or WebM where there is none)
   // the full-resolution finale still replaces the last film frame (crisp on every screen)
   await expect.poll(() => canvas.getAttribute("data-hd"), { timeout: 3000 }).toBe("1");
   const [x0, y0, x1, y1] = fin.safe.split(",").map(Number);
@@ -110,6 +110,39 @@ test("one swipe plays the whole film, then lands on 'What do you need?'", async 
   await page.mouse.wheel(0, -2000);
   await expect.poll(() => page.locator(".film").getAttribute("data-state"), { timeout: 5000 }).toBe("idle");
   await expect(canvas).toHaveAttribute("data-frame", "0");
+});
+
+test("phones: the intro is animated stills (no video download), one layer per bike, all moved by the compositor", async ({ page, isMobile }) => {
+  test.skip(!isMobile || (page.viewportSize()?.width ?? 0) > (page.viewportSize()?.height ?? 0), "portrait phones only");
+  const film: string[] = [];
+  page.on("request", (r) => { if (/film\/film-p/.test(r.url())) film.push(r.url()); });
+  await page.goto("index.html");
+  const canvas = page.locator(".film-canvas");
+  await expect(canvas).toHaveAttribute("data-fmt", "reel");
+  await expect.poll(async () => Number(await canvas.getAttribute("data-decoded")), { timeout: 30000 }).toBeGreaterThan(80);
+  const layers = page.locator(".reel-layer");
+  await expect(layers).toHaveCount(8);
+  expect(await layers.evaluateAll((els) => els.every((e) => (e.querySelector("img") as HTMLImageElement).naturalWidth > 300))).toBe(true);
+  expect(await page.evaluate(() => document.querySelectorAll(".reel-layer").length && document.getAnimations().filter((a) => a.effect && (a.effect as KeyframeEffect).target?.classList.contains("reel-layer")).length)).toBe(8);
+  await gesture(page, true);
+  await expect(page.locator(".film")).toHaveAttribute("data-state", "playing");
+  // while it plays, several layers are on screen at different transforms (a zoom-through is mid-way) and the first one is gone by the end
+  const seen = await page.evaluate(() => new Promise<{ visible: number; moved: number }>((res) => {
+    let best = 0, moved = 0;
+    const t0 = performance.now();
+    const f = () => {
+      const ls = [...document.querySelectorAll<HTMLElement>(".reel-layer")];
+      const vis = ls.filter((l) => Number(getComputedStyle(l).opacity) > 0.05);
+      best = Math.max(best, vis.length);
+      if (new Set(ls.map((l) => getComputedStyle(l).transform)).size > 3) moved++;
+      if (performance.now() - t0 < 4000) requestAnimationFrame(f); else res({ visible: best, moved });
+    };
+    requestAnimationFrame(f);
+  }));
+  expect(seen.visible).toBeGreaterThanOrEqual(2); // a dissolve between two bikes
+  expect(seen.moved).toBeGreaterThan(20);        // and it really moves
+  await expect(page.locator('[data-cap="end"]')).toHaveClass(/live/, { timeout: 12000 });
+  expect(film, "no film video is downloaded on phones").toEqual([]);
 });
 
 test("reduced motion: no autoplay, finale shown, page scrolls normally", async ({ browser }) => {
